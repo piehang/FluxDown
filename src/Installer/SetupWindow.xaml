@@ -1,0 +1,138 @@
+<Window x:Class="FluxDownSetup.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="FluxDown v2.0.0 安装向导"
+        Width="600"
+        Height="515"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="Transparent"
+        FontFamily="{StaticResource UiFont}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Icon="setup.ico">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="46" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="12" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Border Background="#0E131E" BorderBrush="#283650" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="106"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="66"/>
+            </Grid.RowDefinitions>
+
+            <!-- Hero Header -->
+            <Border Grid.Row="0" BorderBrush="#1C283C" BorderThickness="0,0,0,1">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#0D1929" Offset="0"/>
+                        <GradientStop Color="#0B1320" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid Margin="24,14,16,14">
+                    <Button x:Name="BtnClose"
+                            Width="30" Height="30"
+                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Background="Transparent" Foreground="#94A3B8"
+                            BorderThickness="0" Cursor="Hand"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                            Click="BtnClose_Click" Content="✕"/>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="48" Height="48" CornerRadius="12" Background="#122436" BorderBrush="#3510B981" BorderThickness="1.2">
+                            <Path Data="M10.8,3.2 L5.6,10.2 L9.4,10.2 L7.8,15.2 L14.4,8.6 L10.4,8.6 Z M5.5,17.2 L14.5,17.2"
+                                  Fill="{StaticResource AccentGrad}" Stroke="{StaticResource AccentGrad}" StrokeThickness="0.9"
+                                  Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="15,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="FluxDown 极速流下载器  v2.0.0" Foreground="#FFFFFF" FontSize="19" FontWeight="Bold"/>
+                            <TextBlock Text="64 线程动态分片引擎  ·  Chrome/Edge 浏览器接管  ·  AI Agent MCP / REST 接口"
+                                       Foreground="#34D399" FontSize="12" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Step 1: Config Page -->
+            <StackPanel x:Name="PageConfig" Grid.Row="1" Margin="26,20,26,10">
+                <TextBlock Text="安装目录" Foreground="#CBD5E1" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                <Grid Margin="0,0,0,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TxtInstallDir"
+                             Height="34" Padding="10,0" VerticalContentAlignment="Center"
+                             Background="#0A0E16" Foreground="#F1F5F9" BorderBrush="#26334A" BorderThickness="1"
+                             FontSize="12.5"/>
+                    <Button Grid.Column="1" Content="更改目录..." Width="88" Height="34" Margin="8,0,0,0"
+                            Background="#1B2537" Foreground="#E2E8F0" BorderBrush="#2D3C57" BorderThickness="1"
+                            Cursor="Hand" Click="BtnBrowse_Click"/>
+                </Grid>
+
+                <TextBlock Text="集成选项（无需管理员权限，自动写入标准卸载项）" Foreground="#CBD5E1" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                <Border Background="#131B2A" BorderBrush="#1F2C42" BorderThickness="1" CornerRadius="9" Padding="16,13">
+                    <StackPanel>
+                        <CheckBox x:Name="ChkDesktop" IsChecked="True" Content="创建桌面快捷方式（FluxDown 极速流下载器）" Foreground="#E2E8F0" FontSize="12.8" Margin="0,0,0,9"/>
+                        <CheckBox x:Name="ChkStartMenu" IsChecked="True" Content="创建开始菜单快捷方式与标准卸载入口" Foreground="#E2E8F0" FontSize="12.8" Margin="0,0,0,9"/>
+                        <CheckBox x:Name="ChkBrowser" IsChecked="True" Content="注册 fluxdown:// 浏览器唤醒协议并释放 Chrome / Edge 扩展包" Foreground="#E2E8F0" FontSize="12.8" Margin="0,0,0,9"/>
+                        <CheckBox x:Name="ChkPath" IsChecked="True" Foreground="#E2E8F0" FontSize="12.8" Margin="0,0,0,9">
+                            <TextBlock Text="添加至用户 PATH 环境变量（终端与脚本可直接调用 flux get）"/>
+                        </CheckBox>
+                        <CheckBox x:Name="ChkAgent" IsChecked="True" Foreground="#34D399" FontSize="12.8" Margin="0,0,0,9">
+                            <TextBlock Text="自动向 AI Agent 注册 MCP 服务（~/.gemini/config/mcp_config.json &amp; Skill）"/>
+                        </CheckBox>
+                        <CheckBox x:Name="ChkAutoStart" IsChecked="False" Content="开机静默驻留系统托盘（随时响应浏览器与 AI Agent 调用）" Foreground="#94A3B8" FontSize="12.5"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Step 2: Progress / Done Page -->
+            <StackPanel x:Name="PageProgress" Grid.Row="1" Margin="26,34,26,10" Visibility="Collapsed">
+                <TextBlock x:Name="LabStatusTitle" Text="正在安装 FluxDown..." Foreground="#FFFFFF" FontSize="16" FontWeight="SemiBold"/>
+                <TextBlock x:Name="LabStatusDetail" Text="准备解压核心组件..." Foreground="#94A3B8" FontSize="12.5" Margin="0,6,0,16"/>
+
+                <Border Height="8" CornerRadius="4" Background="#1B2537" ClipToBounds="True" Margin="0,0,0,18">
+                    <Border x:Name="ProgBarFill" Height="8" CornerRadius="4" HorizontalAlignment="Left" Width="0" Background="{StaticResource AccentGrad}"/>
+                </Border>
+
+                <Border x:Name="BoxFinishTips" Background="#121E2D" BorderBrush="#2610B981" BorderThickness="1" CornerRadius="9" Padding="16,14" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="✓ FluxDown v2.0.0 已成功安装到您的电脑！" Foreground="#34D399" FontSize="13.5" FontWeight="Bold" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="LabInstalledPath" Foreground="#CBD5E1" FontSize="12.2" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="• 浏览器接管：点击下方按钮打开 BrowserExtension 文件夹，在 Edge/Chrome 扩展页加载即可自动接管下载。" Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap" Margin="0,2"/>
+                        <TextBlock Text="• AI Agent 接口：已配置 MCP（--mcp 与 /mcp）及全局 PATH CLI，重启会话即可直接调用。" Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap" Margin="0,2"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Footer Bar -->
+            <Border Grid.Row="2" Background="#0A0E16" BorderBrush="#1A2438" BorderThickness="0,1,0,0">
+                <Grid Margin="26,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="绿色单文件 · 零依赖可彻底卸载" Foreground="#64748B" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Grid.Column="1" x:Name="FooterConfigBtns" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Content="取消" Width="82" Height="36" Background="#182233" Foreground="#CBD5E1" BorderBrush="#2A3852" BorderThickness="1" Cursor="Hand" Click="BtnClose_Click"/>
+                        <Button x:Name="BtnInstallNow" Content="⚡ 立即安装" Width="136" Height="36" Margin="10,0,0,0"
+                                Background="{StaticResource AccentGrad}" Foreground="#051318" FontWeight="Bold" FontSize="13.5"
+                                BorderThickness="0" Cursor="Hand" Click="BtnInstallNow_Click"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" x:Name="FooterDoneBtns" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed">
+                        <Button Content="📂 浏览器扩展目录" Width="132" Height="36" Background="#182233" Foreground="#E2E8F0" BorderBrush="#2A3852" BorderThickness="1" Cursor="Hand" Click="BtnOpenExt_Click"/>
+                        <Button Content="🚀 启动 FluxDown" Width="138" Height="36" Margin="10,0,0,0"
+                                Background="{StaticResource AccentGrad}" Foreground="#051318" FontWeight="Bold" FontSize="13.5"
+                                BorderThickness="0" Cursor="Hand" Click="BtnLaunchApp_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

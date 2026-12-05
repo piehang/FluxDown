@@ -1,0 +1,16 @@
+# Build outputs (distributed via GitHub Releases)
+src/*/bin/
+src/*/obj/
+src/Installer/Payload.zip
+FluxDown.exe
+flux.exe
+FluxDown_Setup_v2.0.0.exe
+*.exe
+*.zip
+*.pdb
+*.user
+*.suo
+.vs/
+*.log
+Thumbs.db
+Desktop.ini
