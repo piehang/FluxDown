@@ -264,12 +264,12 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: "fluxdown-link",
-      title: "⚡ 使用 FluxDown 浏览器极速加速下载",
+      title: "使用 FluxDown 下载",
       contexts: ["link"]
     });
     chrome.contextMenus.create({
       id: "fluxdown-media",
-      title: "⚡ 使用 FluxDown 加速下载此媒体",
+      title: "使用 FluxDown 下载媒体",
       contexts: ["video", "audio", "image"]
     });
   });

@@ -149,7 +149,7 @@ namespace FluxDownSetup
                     if (uk != null)
                     {
                         uk.SetValue("DisplayName", "FluxDown 极速流下载器");
-                        uk.SetValue("DisplayVersion", "2.1.0");
+                        uk.SetValue("DisplayVersion", "2.2.0");
                         uk.SetValue("Publisher", "FluxDown Studio");
                         uk.SetValue("InstallLocation", installDir);
                         uk.SetValue("DisplayIcon", mainExe);

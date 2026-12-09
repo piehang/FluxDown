@@ -108,15 +108,15 @@ namespace FluxDownSetup
                         Dispatcher.Invoke(() =>
                         {
                             LabStatusDetail.Text = msg;
-                            ProgBarFill.Width = 548.0 * (pct / 100.0);
+                            ProgBarFill.Width = 496.0 * (pct / 100.0);
                         });
                     });
                 });
 
                 LabStatusTitle.Text = "安装完成";
-                LabStatusDetail.Text = "所有组件与系统集成已就绪。";
-                ProgBarFill.Width = 548.0;
-                LabInstalledPath.Text = "安装位置：" + _finalInstallDir;
+                LabStatusDetail.Text = "";
+                ProgBarFill.Width = 496.0;
+                LabInstalledPath.Text = _finalInstallDir;
                 BoxFinishTips.Visibility = Visibility.Visible;
                 FooterConfigBtns.Visibility = Visibility.Collapsed;
                 FooterDoneBtns.Visibility = Visibility.Visible;

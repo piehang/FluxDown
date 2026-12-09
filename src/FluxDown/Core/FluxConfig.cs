@@ -10,7 +10,7 @@ namespace FluxDown.Core
 {
     public static class FluxConfig
     {
-        public const string AppVersion = "2.1.0";
+        public const string AppVersion = "2.2.0";
         public const int DefaultPort = 19820;
 
         private static readonly object SyncRoot = new object();

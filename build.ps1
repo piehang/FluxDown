@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    One-click build script for FluxDown v2.1.0 using built-in Windows .NET Framework 4.8 MSBuild.
+    One-click build script for FluxDown v2.2.0 using built-in Windows .NET Framework 4.8 MSBuild.
     Requires ZERO external SDKs or installers (no Visual Studio, no Inno Setup, no Node.js).
 #>
 $ErrorActionPreference = 'Stop'
@@ -42,16 +42,16 @@ try {
     if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 }
 
-Write-Host '[5/5] Building FluxDown_Setup_v2.1.0.exe...' -ForegroundColor Cyan
+Write-Host '[5/5] Building FluxDown_Setup_v2.2.0.exe...' -ForegroundColor Cyan
 & $msbuild "$root\src\Installer\Installer.csproj" /p:Configuration=Release /v:minimal /nologo
 if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
 
 Copy-Item "$root\src\FluxDown\bin\Release\FluxDown.exe" "$root\FluxDown.exe" -Force
 Copy-Item "$root\src\FluxCli\bin\Release\flux.exe" "$root\flux.exe" -Force
-Copy-Item "$root\src\Installer\bin\Release\FluxDown_Setup_v2.1.0.exe" "$root\FluxDown_Setup_v2.1.0.exe" -Force
+Copy-Item "$root\src\Installer\bin\Release\FluxDown_Setup_v2.2.0.exe" "$root\FluxDown_Setup_v2.2.0.exe" -Force
 Copy-Item "$root\src\BrowserExtension\*" "$root\BrowserExtension" -Recurse -Force
 
 Write-Host ''
 Write-Host 'Build complete:' -ForegroundColor Green
-Get-Item "$root\FluxDown.exe", "$root\flux.exe", "$root\FluxDown_Setup_v2.1.0.exe" |
+Get-Item "$root\FluxDown.exe", "$root\flux.exe", "$root\FluxDown_Setup_v2.2.0.exe" |
     Select-Object Name, @{N='KB';E={[math]::Round($_.Length / 1KB, 1)}} | Format-Table -AutoSize

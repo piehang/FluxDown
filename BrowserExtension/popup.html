@@ -4,59 +4,74 @@
   <meta charset="UTF-8">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif; }
-    body { width: 344px; background: #0D121D; color: #F1F5F9; padding: 16px; }
-    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
-    .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 15px; }
-    .ver { font-size: 10px; color: #34D399; background: #102624; padding: 2px 6px; border-radius: 5px; font-weight: 600; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; display: inline-block; }
-    .dot.online { background: #10B981; box-shadow: 0 0 8px #10B981; }
-    .status-pill { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: #162032; color: #CBD5E1; display: flex; align-items: center; gap: 5px; }
-    .card { background: #151D2C; border: 1px solid #243147; border-radius: 10px; padding: 12px; margin-bottom: 11px; }
-    .stat-row { display: flex; justify-content: space-between; font-size: 11.5px; color: #94A3B8; margin-top: 4px; }
-    .speed { font-size: 20px; font-weight: 700; color: #34D399; }
-    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-    .mode-btn { border: 1px solid #283650; background: #0D1320; color: #94A3B8; border-radius: 7px; padding: 7px 6px; font-size: 11.5px; cursor: pointer; text-align: center; transition: all 0.15s; }
-    .mode-btn.active { border-color: #10B981; background: #102A28; color: #34D399; font-weight: 600; }
-    .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; margin-bottom: 9px; }
-    input[type="text"] { width: 100%; background: #0B0F17; border: 1px solid #28354D; color: #F1F5F9; border-radius: 7px; padding: 8px 10px; font-size: 12px; outline: none; margin-bottom: 8px; }
-    input[type="text"]:focus { border-color: #10B981; }
-    .btn { width: 100%; border: none; border-radius: 7px; padding: 8px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: linear-gradient(90deg, #10B981, #06B6D4); color: #051318; }
-    .btn:hover { opacity: 0.92; }
-    .btn-ghost { background: #1D283C; color: #E2E8F0; margin-top: 6px; font-weight: 500; }
-    .hint { font-size: 11px; color: #64748B; margin-top: 5px; text-align: center; line-height: 1.4; }
+    body { width: 312px; background: #111114; color: #F4F4F5; padding: 14px; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14px; }
+    .mark { width: 20px; height: 20px; border-radius: 5px; background: #18181D; border: 1px solid #2D2D36; display: flex; align-items: center; justify-content: center; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #F59E0B; display: inline-block; }
+    .dot.online { background: #22C55E; }
+    .pill { font-size: 10.5px; font-family: Consolas, monospace; padding: 2px 7px; border-radius: 4px; background: #18181D; border: 1px solid #27272E; color: #A1A1AA; display: flex; align-items: center; gap: 5px; }
+    .card { background: #17171B; border: 1px solid #25252B; border-radius: 7px; padding: 11px; margin-bottom: 10px; }
+    .speed-row { display: flex; align-items: baseline; justify-content: space-between; }
+    .speed { font-size: 19px; font-weight: 700; font-family: Consolas, monospace; color: #F4F4F5; }
+    .meta { font-size: 11px; font-family: Consolas, monospace; color: #F97316; }
+    .sub { font-size: 11px; color: #71717A; margin-top: 3px; font-family: Consolas, monospace; }
+    .row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 9px; color: #D4D4D8; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 9px; background: #0E0E11; padding: 3px; border-radius: 6px; border: 1px solid #24242B; }
+    .seg-btn { border: none; background: transparent; color: #71717A; border-radius: 4px; padding: 5px 4px; font-size: 11.5px; cursor: pointer; }
+    .seg-btn.active { background: #222229; color: #F4F4F5; font-weight: 600; }
+    .input-row { display: flex; gap: 6px; }
+    input[type="text"] { flex: 1; background: #0E0E11; border: 1px solid #27272E; color: #F4F4F5; border-radius: 6px; padding: 7px 9px; font-size: 12px; outline: none; }
+    input[type="text"]:focus { border-color: #F97316; }
+    .btn { border: none; border-radius: 6px; padding: 0 13px; height: 32px; font-size: 12px; font-weight: 600; cursor: pointer; background: #F97316; color: #FFFFFF; }
+    .btn:hover { background: #FB923C; }
+    .btn-full { width: 100%; margin-top: 8px; background: #1D1D23; color: #D4D4D8; border: 1px solid #2B2B33; font-weight: 500; }
+    .btn-full:hover { background: #26262E; }
+    input[type="checkbox"] { accent-color: #F97316; width: 14px; height: 14px; cursor: pointer; }
+    .toast { font-size: 11px; color: #F97316; margin-top: 6px; min-height: 14px; }
   </style>
 </head>
 <body>
   <div class="header">
-    <div class="brand">⚡ FluxDown <span class="ver">v2.1</span></div>
-    <div class="status-pill"><span id="statusDot" class="dot"></span><span id="statusTxt">检测中...</span></div>
-  </div>
-
-  <div class="card">
-    <div id="speedVal" class="speed">0 B/s</div>
-    <div class="stat-row">
-      <span id="activeTasksTxt">正在加速: 0</span>
-      <span id="threadsTxt">64 线程引擎就绪</span>
+    <div class="brand">
+      <span class="mark">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+          <path d="M8 2.5V10M4.5 6.8L8 10.3L11.5 6.8" stroke="#F97316" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 13.5H12" stroke="#F4F4F5" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>
+      FluxDown
     </div>
+    <div class="pill"><span id="statusDot" class="dot"></span><span id="statusTxt">--</span></div>
   </div>
 
   <div class="card">
-    <div class="toggle-row">
-      <span>自动加速浏览器下载</span>
+    <div class="speed-row">
+      <div id="speedVal" class="speed">0 B/s</div>
+      <div id="threadsTxt" class="meta">0/64T</div>
+    </div>
+    <div id="activeTasksTxt" class="sub">0 任务</div>
+  </div>
+
+  <div class="card" style="margin-bottom:0;">
+    <div class="row">
+      <span>自动加速</span>
       <input type="checkbox" id="chkAuto" checked>
     </div>
 
-    <div class="mode-grid">
-      <button class="mode-btn active" id="btnModeBrowser">🌐 浏览器内直下加速</button>
-      <button class="mode-btn" id="btnModeDesktop">🖥 桌面客户端接管</button>
+    <div class="seg">
+      <button class="seg-btn active" id="btnModeBrowser">浏览器直下</button>
+      <button class="seg-btn" id="btnModeDesktop">桌面端</button>
     </div>
 
-    <input type="text" id="txtManualUrl" placeholder="粘贴直链，立即在浏览器内多线程加速下载...">
-    <button class="btn" id="btnSend">⚡ 立即加速下载</button>
-    <button class="btn btn-ghost" id="btnWake">⚡ 启动/唤起 64 线程后台引擎</button>
-  </div>
+    <div class="input-row">
+      <input type="text" id="txtManualUrl" placeholder="输入链接">
+      <button class="btn" id="btnSend">下载</button>
+    </div>
 
-  <div class="hint" id="msgBox">默认直接在浏览器下载栏完成加速，不弹外部窗口</div>
+    <button class="btn btn-full" id="btnWake">打开主窗口</button>
+    <div class="toast" id="msgBox"></div>
+  </div>
   <script src="popup.js"></script>
 </body>
 </html>

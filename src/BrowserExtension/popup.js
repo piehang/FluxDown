@@ -3,13 +3,8 @@ let currentMode = "browser_stream";
 let daemonOnline = false;
 
 function renderModeButtons() {
-  const b1 = document.getElementById("btnModeBrowser");
-  const b2 = document.getElementById("btnModeDesktop");
-  b1.className = currentMode === "browser_stream" ? "mode-btn active" : "mode-btn";
-  b2.className = currentMode === "desktop_app" ? "mode-btn active" : "mode-btn";
-  document.getElementById("msgBox").textContent = currentMode === "browser_stream"
-    ? "当前：直接在浏览器原生下载栏 64 线程加速，不弹窗"
-    : "当前：拦截下载并切换至 FluxDown 桌面窗口管理";
+  document.getElementById("btnModeBrowser").className = currentMode === "browser_stream" ? "seg-btn active" : "seg-btn";
+  document.getElementById("btnModeDesktop").className = currentMode === "desktop_app" ? "seg-btn active" : "seg-btn";
 }
 
 async function refreshStatus() {
@@ -27,19 +22,19 @@ async function refreshStatus() {
     const data = await res.json();
     daemonOnline = true;
     document.getElementById("statusDot").className = "dot online";
-    document.getElementById("statusTxt").textContent = "64 线程引擎在线";
+    document.getElementById("statusTxt").textContent = "64T 在线";
     document.getElementById("speedVal").textContent = data.global_speed_human || "0 B/s";
-    document.getElementById("activeTasksTxt").textContent = `加速中任务: ${data.active_tasks || 0}`;
-    document.getElementById("threadsTxt").textContent = `并发线程: ${data.active_threads || 0} / ${data.max_threads || 64}`;
-    document.getElementById("btnWake").textContent = "🖥 打开 FluxDown 桌面监控";
+    document.getElementById("activeTasksTxt").textContent = `${data.active_tasks || 0} 任务`;
+    document.getElementById("threadsTxt").textContent = `${data.active_threads || 0}/${data.max_threads || 64}T`;
+    document.getElementById("btnWake").textContent = "打开主窗口";
   } catch {
     daemonOnline = false;
     document.getElementById("statusDot").className = "dot";
-    document.getElementById("statusTxt").textContent = "纯浏览器 6 线程待命";
-    document.getElementById("speedVal").textContent = "离线加速可用";
-    document.getElementById("activeTasksTxt").textContent = "≤150MB 自动 6 线程分片";
-    document.getElementById("threadsTxt").textContent = "开启托盘可解锁 64 线程";
-    document.getElementById("btnWake").textContent = "⚡ 静默启动 64 线程后台引擎";
+    document.getElementById("statusTxt").textContent = "6T 离线";
+    document.getElementById("speedVal").textContent = "0 B/s";
+    document.getElementById("activeTasksTxt").textContent = "纯浏览器 6T";
+    document.getElementById("threadsTxt").textContent = "0/6T";
+    document.getElementById("btnWake").textContent = "启动后台引擎";
   }
 }
 
@@ -62,19 +57,12 @@ document.getElementById("btnModeDesktop").addEventListener("click", () => {
 document.getElementById("btnSend").addEventListener("click", async () => {
   const url = document.getElementById("txtManualUrl").value.trim();
   if (!/^https?:\/\//i.test(url)) {
-    document.getElementById("msgBox").textContent = "请输入有效的 http/https 链接";
+    document.getElementById("msgBox").textContent = "无效链接";
     return;
   }
   document.getElementById("txtManualUrl").value = "";
-  document.getElementById("msgBox").textContent = "⚡ 正在启动多线程加速下载...";
   chrome.runtime.sendMessage({ type: "manual-browser-download", url }, (res) => {
-    if (res && res.ok) {
-      document.getElementById("msgBox").textContent = res.via === "browser_stream"
-        ? "✓ 已在浏览器下载栏开始 64 线程加速！"
-        : res.via === "pure_browser"
-          ? "✓ 纯浏览器 6 线程加速下载完成！"
-          : "✓ 已开始下载！";
-    }
+    if (res && res.ok) document.getElementById("msgBox").textContent = "已开始下载";
     refreshStatus();
   });
 });
@@ -88,7 +76,6 @@ document.getElementById("btnWake").addEventListener("click", async () => {
     }
   } else {
     chrome.tabs.create({ url: "fluxdown://tray", active: false });
-    document.getElementById("msgBox").textContent = "正在后台静默启动 64 线程引擎...";
     setTimeout(refreshStatus, 1500);
   }
 });

@@ -104,7 +104,7 @@ namespace FluxDown
             ChkSoundComplete.IsChecked = FluxConfig.SoundOnComplete;
 
             int port = App.ApiServer != null && App.ApiServer.BoundPort > 0 ? App.ApiServer.BoundPort : FluxConfig.ServerPort;
-            LabBridgeBadge.Text = "● Bridge & MCP 127.0.0.1:" + port;
+            LabBridgeBadge.Text = "127.0.0.1:" + port;
 
             RefreshIntegrationViews();
             ValidateOmnibox();
@@ -250,36 +250,36 @@ namespace FluxDown
             if (NavAll.IsChecked == true)
             {
                 _currentFilter = "all";
-                LabPageHeader.Text = "全部传输任务";
+                LabPageHeader.Text = "全部";
                 ViewTasks.Visibility = Visibility.Visible;
             }
             else if (NavActive.IsChecked == true)
             {
                 _currentFilter = "active";
-                LabPageHeader.Text = "正在高速传输";
+                LabPageHeader.Text = "下载中";
                 ViewTasks.Visibility = Visibility.Visible;
             }
             else if (NavDone.IsChecked == true)
             {
                 _currentFilter = "done";
-                LabPageHeader.Text = "已完成任务";
+                LabPageHeader.Text = "已完成";
                 ViewTasks.Visibility = Visibility.Visible;
             }
             else if (NavBrowser.IsChecked == true)
             {
-                LabPageHeader.Text = "浏览器接管与协议桥接";
+                LabPageHeader.Text = "浏览器";
                 RefreshIntegrationViews();
                 ViewBrowser.Visibility = Visibility.Visible;
             }
             else if (NavAgent.IsChecked == true)
             {
-                LabPageHeader.Text = "AI Agent 原生接口 (MCP / REST / CLI)";
+                LabPageHeader.Text = "Agent";
                 RefreshIntegrationViews();
                 ViewAgent.Visibility = Visibility.Visible;
             }
             else if (NavSettings.IsChecked == true)
             {
-                LabPageHeader.Text = "引擎参数与系统设置";
+                LabPageHeader.Text = "设置";
                 ViewSettings.Visibility = Visibility.Visible;
             }
             RefreshLiveUi();
@@ -287,22 +287,20 @@ namespace FluxDown
 
         private void RefreshIntegrationViews()
         {
-            LabProtocolStatus.Text = FluxConfig.IsUrlProtocolRegistered() ? "✓ 已注册 fluxdown://" : "⚠ 未注册";
+            bool protoOk = FluxConfig.IsUrlProtocolRegistered();
+            LabProtocolStatus.Text = protoOk ? "fluxdown:// 已注册" : "未注册";
+            LabProtocolStatus.Foreground = new SolidColorBrush(protoOk ? Color.FromRgb(34, 197, 94) : Color.FromRgb(249, 115, 22));
             bool mcpReg = FluxConfig.IsAgentMcpRegistered();
-            LabMcpRegStatus.Text = mcpReg ? "✓ 已注册到 Antigravity" : "● 待一键接入";
-            LabMcpRegStatus.Foreground = new SolidColorBrush(mcpReg ? Color.FromRgb(52, 211, 153) : Color.FromRgb(196, 181, 253));
+            LabMcpRegStatus.Text = mcpReg ? "已注册" : "未注册";
+            LabMcpRegStatus.Foreground = new SolidColorBrush(mcpReg ? Color.FromRgb(34, 197, 94) : Color.FromRgb(249, 115, 22));
 
             TxtMcpSnippet.Text = FluxConfig.GetMcpSnippetJson();
             int port = App.ApiServer != null && App.ApiServer.BoundPort > 0 ? App.ApiServer.BoundPort : FluxConfig.ServerPort;
             TxtApiExamples.Text =
-                "# 1. CLI 命令行（输出标准 JSON + SHA256，供脚本与 Agent 直接解析）\r\n" +
-                "\"" + FluxConfig.ExePath + "\" get \"https://example.com/release.zip\" --wait --json\r\n\r\n" +
-                "# 2. HTTP REST API 投递任务（支持自定义 Cookie / Referer / 同步等待完成）\r\n" +
-                "curl -X POST http://127.0.0.1:" + port + "/api/v1/tasks \\\r\n" +
-                "  -H \"Content-Type: application/json\" \\\r\n" +
-                "  -d '{\"url\":\"https://example.com/file.iso\",\"source\":\"AI Agent\",\"wait\":true}'\r\n\r\n" +
-                "# 3. Streamable HTTP MCP 端点\r\n" +
-                "POST http://127.0.0.1:" + port + "/mcp";
+                "MCP    POST http://127.0.0.1:" + port + "/mcp\r\n" +
+                "REST   POST http://127.0.0.1:" + port + "/api/v1/tasks\r\n" +
+                "STREAM POST http://127.0.0.1:" + port + "/api/v1/stream/prepare\r\n" +
+                "CLI    flux get <url> --wait --json";
         }
 
         // ==================== OMNIBOX & TASK CREATION ====================
@@ -382,7 +380,7 @@ namespace FluxDown
         {
             bool open = PanelAdvanced.Visibility != Visibility.Visible;
             PanelAdvanced.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            BtnToggleAdvanced.Content = open ? "选项 ▴" : "选项 ▾";
+            BtnToggleAdvanced.Content = open ? "收起" : "选项";
         }
 
         private void BtnBrowseSaveDir_Click(object sender, RoutedEventArgs e)
@@ -412,7 +410,7 @@ namespace FluxDown
                 TxtUrl.Text = string.Empty;
                 TxtFileName.Text = string.Empty;
                 ValidateOmnibox();
-                ShowToast("⚡ 已加入高速分片队列：" + item.FileName, false);
+                ShowToast("已加入队列 · " + item.FileName, false);
                 RefreshLiveUi();
             }
             catch (Exception ex)
@@ -428,7 +426,7 @@ namespace FluxDown
                 RefreshLiveUi();
                 if (item.State == TaskLoadState.Finished)
                 {
-                    ShowToast("✓ 下载完成：" + item.FileName, false);
+                    ShowToast("完成 · " + item.FileName, false);
                     if (FluxConfig.SoundOnComplete && !_testAutoExit)
                         SystemSounds.Asterisk.Play();
 
@@ -457,15 +455,15 @@ namespace FluxDown
             // 1. Sidebar Speed & Sparkline
             long speed = DownloadEngine.GlobalSpeed;
             LabSidebarSpeed.Text = ValidatorsAndUtils.FormatBytes(speed) + "/s";
-            LabSidebarThreads.Text = DownloadEngine.ActiveThreadCount + " / " + FluxConfig.MaxThreads + " 线程";
+            LabSidebarThreads.Text = DownloadEngine.ActiveThreadCount + "/" + FluxConfig.MaxThreads + "T";
 
             long[] spark = DownloadEngine.GetSpeedSparklineSnapshot(_sparkBars.Length);
             long peak = Math.Max(65536L, spark.Max());
             for (int i = 0; i < _sparkBars.Length; i++)
             {
                 double ratio = spark[i] / (double)peak;
-                _sparkBars[i].Height = Math.Max(2.0, Math.Round(2.0 + ratio * 24.0, 1));
-                _sparkBars[i].Opacity = spark[i] > 0 ? (0.45 + 0.55 * ratio) : 0.2;
+                _sparkBars[i].Height = Math.Max(2.0, Math.Round(2.0 + ratio * 20.0, 1));
+                _sparkBars[i].Opacity = spark[i] > 0 ? (0.45 + 0.55 * ratio) : 0.16;
             }
 
             // 2. Task Counts & Filtering
@@ -485,7 +483,9 @@ namespace FluxDown
             else
                 filtered = all;
 
-            LabListSummary.Text = string.Format("当前视图共 {0} 个任务 · 正在并发传输 {1} 个", filtered.Count, activeCount);
+            LabListSummary.Text = activeCount > 0
+                ? string.Format("{0} 项 · {1} 进行中", filtered.Count, activeCount)
+                : string.Format("{0} 项", filtered.Count);
             BtnClearDone.Visibility = all.Any(t => t.State == TaskLoadState.Finished || t.State == TaskLoadState.Failed || t.State == TaskLoadState.Aborted)
                 ? Visibility.Visible : Visibility.Collapsed;
             EmptyStateBorder.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -604,19 +604,19 @@ namespace FluxDown
             // Progress Bar
             var progTrack = new Border
             {
-                Height = 5,
-                CornerRadius = new CornerRadius(2.5),
-                Background = new SolidColorBrush(Color.FromRgb(30, 41, 59)),
-                Margin = new Thickness(0, 8, 0, 4),
+                Height = 4,
+                CornerRadius = new CornerRadius(2),
+                Background = new SolidColorBrush(Color.FromRgb(38, 38, 44)),
+                Margin = new Thickness(0, 7, 0, 4),
                 ClipToBounds = true
             };
             var progFill = new Border
             {
-                Height = 5,
-                CornerRadius = new CornerRadius(2.5),
+                Height = 4,
+                CornerRadius = new CornerRadius(2),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Width = 0,
-                Background = (Brush)FindResource("FluxAccentGradient")
+                Background = (Brush)FindResource("AccentPrimary")
             };
             progTrack.Child = progFill;
 
@@ -625,7 +625,7 @@ namespace FluxDown
             {
                 Rows = 1,
                 Columns = ChunkSegmentCount,
-                Height = 4,
+                Height = 3,
                 Margin = new Thickness(0, 0, 0, 6)
             };
             var segments = new Border[ChunkSegmentCount];
@@ -635,7 +635,7 @@ namespace FluxDown
                 {
                     Margin = new Thickness(0, 0, 1.2, 0),
                     CornerRadius = new CornerRadius(1),
-                    Background = new SolidColorBrush(Color.FromRgb(26, 35, 51))
+                    Background = new SolidColorBrush(Color.FromRgb(34, 34, 40))
                 };
                 segments[s] = seg;
                 chunkGrid.Children.Add(seg);
@@ -644,7 +644,8 @@ namespace FluxDown
             var statsTxt = new TextBlock
             {
                 Foreground = (Brush)FindResource("TextSecondary"),
-                FontSize = 12,
+                FontFamily = (FontFamily)FindResource("MonoFont"),
+                FontSize = 11.2,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
 
@@ -704,11 +705,11 @@ namespace FluxDown
 
                 if (nf == null || nf.State <= NetState.WaitForResponse)
                 {
-                    v.StatsTxt.Text = "正在握手并探测远端分片支持...";
+                    v.StatsTxt.Text = "连接中...";
                 }
                 else if (nf.State == NetState.Merge)
                 {
-                    v.StatsTxt.Text = "100% · 正在高速校验并合并分片流...";
+                    v.StatsTxt.Text = "合并中...";
                 }
                 else
                 {
@@ -719,8 +720,8 @@ namespace FluxDown
                         ? ValidatorsAndUtils.FormatBytes(done)
                         : string.Format("{0} / {1} ({2:0.0}%)", ValidatorsAndUtils.FormatBytes(done), ValidatorsAndUtils.FormatBytes(total), pct * 100.0);
                     string eta = (nf.IsUnknownSize || total <= 0) ? "--:--" : ValidatorsAndUtils.FormatEta(Math.Max(0L, total - done), spd);
-                    string thInfo = nf.IsNoSplit ? "单流直连" : (nf.ActiveThreadCount + " 线程分片");
-                    v.StatsTxt.Text = string.Format("{0}/s  ·  剩余 {1}  ·  {2}  ·  {3}",
+                    string thInfo = nf.IsNoSplit ? "1T" : (nf.ActiveThreadCount + "T");
+                    v.StatsTxt.Text = string.Format("{0}/s  ·  {1}  ·  {2}  ·  {3}",
                         ValidatorsAndUtils.FormatBytes(spd), eta, thInfo, sizeInfo);
                 }
             }
@@ -731,21 +732,19 @@ namespace FluxDown
                 long len = nf != null && nf.FileSize >= 0
                     ? nf.FileSize
                     : (File.Exists(item.LocalPath) ? new FileInfo(item.LocalPath).Length : 0L);
-                string where = (nf != null && nf.StreamMode)
-                    ? "已实时流式直传至浏览器下载栏"
-                    : item.FolderPath;
-                v.StatsTxt.Text = string.Format("已完成  ·  {0}  ·  耗时 {1:0.0}s  ·  {2}",
+                string where = (nf != null && nf.StreamMode) ? "浏览器下载" : item.FolderPath;
+                v.StatsTxt.Text = string.Format("{0}  ·  {1:0.0}s  ·  {2}",
                     ValidatorsAndUtils.FormatBytes(len), item.ElapsedMs / 1000.0, where);
             }
             else if (item.State == TaskLoadState.Failed)
             {
                 v.ChunkBarGrid.Visibility = Visibility.Collapsed;
-                v.StatsTxt.Text = "失败：" + (item.ErrorMessage ?? "网络中断");
+                v.StatsTxt.Text = "失败 · " + (item.ErrorMessage ?? "网络中断");
             }
             else if (item.State == TaskLoadState.Aborted)
             {
                 v.ChunkBarGrid.Visibility = Visibility.Collapsed;
-                v.StatsTxt.Text = "已取消传输";
+                v.StatsTxt.Text = "已取消";
             }
         }
 
@@ -754,7 +753,7 @@ namespace FluxDown
             if (nf == null || nf.FileSize <= 0 || nf.IsUnknownSize)
             {
                 for (int i = 0; i < ChunkSegmentCount; i++)
-                    v.ChunkSegments[i].Background = new SolidColorBrush(Color.FromRgb(6, 182, 212));
+                    v.ChunkSegments[i].Background = new SolidColorBrush(Color.FromRgb(249, 115, 22));
                 return;
             }
 
@@ -784,11 +783,11 @@ namespace FluxDown
                 }
 
                 if (coveredDone)
-                    v.ChunkSegments[s].Background = new SolidColorBrush(Color.FromRgb(16, 185, 129));
+                    v.ChunkSegments[s].Background = new SolidColorBrush(Color.FromRgb(249, 115, 22));
                 else if (coveredActive)
-                    v.ChunkSegments[s].Background = new SolidColorBrush(Color.FromRgb(34, 211, 238));
+                    v.ChunkSegments[s].Background = new SolidColorBrush(Color.FromRgb(253, 186, 116));
                 else
-                    v.ChunkSegments[s].Background = new SolidColorBrush(Color.FromRgb(26, 35, 51));
+                    v.ChunkSegments[s].Background = new SolidColorBrush(Color.FromRgb(34, 34, 40));
             }
         }
 
@@ -899,22 +898,22 @@ namespace FluxDown
         private static Color GetCategoryColor(string ext)
         {
             if (ext == "ZIP" || ext == "7Z" || ext == "RAR" || ext == "TAR" || ext == "GZ")
-                return Color.FromRgb(245, 158, 11);
+                return Color.FromRgb(249, 115, 22);
             if (ext == "EXE" || ext == "MSI" || ext == "APK")
-                return Color.FromRgb(6, 182, 212);
+                return Color.FromRgb(244, 244, 245);
             if (ext == "MP4" || ext == "MKV" || ext == "WEBM" || ext == "MP3")
-                return Color.FromRgb(168, 85, 247);
+                return Color.FromRgb(251, 146, 60);
             if (ext == "ISO" || ext == "IMG" || ext == "VHDX")
-                return Color.FromRgb(16, 185, 129);
-            return Color.FromRgb(148, 163, 184);
+                return Color.FromRgb(34, 197, 94);
+            return Color.FromRgb(161, 161, 170);
         }
 
         private static Color GetSourceBadgeColor(string src)
         {
-            if (src != null && src.Contains("Agent")) return Color.FromRgb(196, 181, 253);
-            if (src != null && src.Contains("浏览器")) return Color.FromRgb(34, 211, 238);
-            if (src != null && src.Contains("CLI")) return Color.FromRgb(252, 211, 77);
-            return Color.FromRgb(148, 163, 184);
+            if (src != null && src.Contains("Agent")) return Color.FromRgb(251, 146, 60);
+            if (src != null && src.Contains("浏览器")) return Color.FromRgb(249, 115, 22);
+            if (src != null && src.Contains("CLI")) return Color.FromRgb(212, 212, 216);
+            return Color.FromRgb(161, 161, 170);
         }
 
         private void BtnOpenDefaultFolder_Click(object sender, RoutedEventArgs e)
@@ -1035,7 +1034,7 @@ namespace FluxDown
         private void SliderMaxThreads_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             int val = (int)Math.Round(SliderMaxThreads.Value);
-            if (LabMaxThreadsVal != null) LabMaxThreadsVal.Text = val + " 线程";
+            if (LabMaxThreadsVal != null) LabMaxThreadsVal.Text = val.ToString();
             if (!_initialized) return;
             FluxConfig.MaxThreads = val;
             FluxConfig.Save();
@@ -1092,7 +1091,7 @@ namespace FluxDown
         private void ShowToast(string text, bool isError)
         {
             TxtToastBanner.Text = text;
-            ToastBanner.BorderBrush = new SolidColorBrush(isError ? Color.FromRgb(239, 68, 68) : Color.FromRgb(16, 185, 129));
+            ToastBanner.BorderBrush = new SolidColorBrush(isError ? Color.FromRgb(239, 68, 68) : Color.FromRgb(249, 115, 22));
             ToastBanner.Visibility = Visibility.Visible;
             _toastTimer.Stop();
             _toastTimer.Start();

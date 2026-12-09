@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "FluxDown 浏览器原生极速下载加速器",
-  "version": "2.1.0",
-  "description": "直接在 Chrome / Edge 浏览器原生下载栏实现多线程流式加速（64 线程引擎直传 + 离线纯浏览器 6 线程分片加速），不弹窗、不丢下载记录。",
+  "name": "FluxDown",
+  "version": "2.2.0",
+  "description": "FluxDown 浏览器多线程加速下载扩展",
   "permissions": [
     "downloads",
     "contextMenus",

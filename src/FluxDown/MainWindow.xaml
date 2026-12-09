@@ -2,11 +2,11 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="FluxDown 极速流下载器"
-        Width="980"
-        Height="660"
-        MinWidth="820"
-        MinHeight="540"
+        Title="FluxDown"
+        Width="920"
+        Height="610"
+        MinWidth="760"
+        MinHeight="500"
         WindowStartupLocation="CenterScreen"
         Background="Transparent"
         FontFamily="{StaticResource UiFont}"
@@ -17,144 +17,154 @@
         Icon="Assets/fluxdown.ico">
 
     <shell:WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="44"
+        <shell:WindowChrome CaptionHeight="42"
                             ResizeBorderThickness="6"
                             GlassFrameThickness="0"
-                            CornerRadius="12"
+                            CornerRadius="10"
                             UseAeroCaptionButtons="False"/>
     </shell:WindowChrome.WindowChrome>
 
     <Border x:Name="RootFrame"
             Background="{StaticResource BgCanvas}"
-            BorderBrush="#2A3750"
+            BorderBrush="#2C2C33"
             BorderThickness="1"
-            CornerRadius="12"
+            CornerRadius="10"
             ClipToBounds="True">
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="222"/>
+                <ColumnDefinition Width="196"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- ================= LEFT OBSIDIAN SIDEBAR ================= -->
+            <!-- ================= LEFT RAIL ================= -->
             <Border Grid.Column="0"
                     Background="{StaticResource BgSidebar}"
-                    BorderBrush="#1A2333"
+                    BorderBrush="#1F1F24"
                     BorderThickness="0,0,1,0">
-                <Grid Margin="14,16,14,16">
+                <Grid Margin="12,14,12,14">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="22"/>
+                        <RowDefinition Height="18"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Brand Header -->
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4,0,0,0">
-                        <Border Width="34" Height="34" CornerRadius="9" Background="#132232" BorderBrush="#2810B981" BorderThickness="1">
-                            <Path Data="M10.8,3.2 L5.6,10.2 L9.4,10.2 L7.8,15.2 L14.4,8.6 L10.4,8.6 Z M5.5,17.2 L14.5,17.2"
-                                  Fill="{StaticResource FluxAccentGradient}"
-                                  Stroke="{StaticResource FluxAccentGradient}"
-                                  StrokeThickness="0.9"
-                                  Stretch="Uniform"
-                                  Width="17" Height="17"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <!-- Brand Mark -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4,0,0,0" VerticalAlignment="Center">
+                        <Border Width="28" Height="28" CornerRadius="6" Background="#17171B" BorderBrush="#2C2C34" BorderThickness="1">
+                            <Grid>
+                                <Path Data="M12,4 L12,13.5 M7.5,9.5 L12,14 L16.5,9.5"
+                                      Stroke="#F97316" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Top" Margin="0,5,0,0"/>
+                                <Line X1="8" Y1="21" X2="18" Y2="21" Stroke="#F4F4F5" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Grid>
                         </Border>
-                        <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="FluxDown" Foreground="#FFFFFF" FontSize="16" FontWeight="Bold"/>
-                            <TextBlock Text="64-THREAD ENGINE · v2.1" Foreground="#10B981" FontSize="9.5" FontWeight="SemiBold"/>
-                        </StackPanel>
+                        <TextBlock Text="FluxDown" Foreground="#F4F4F5" FontSize="14.5" FontWeight="Bold" VerticalAlignment="Center" Margin="9,0,6,0"/>
+                        <Border Background="#1D1D22" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
+                            <TextBlock Text="2.2" Foreground="#71717A" FontFamily="{StaticResource MonoFont}" FontSize="10"/>
+                        </Border>
                     </StackPanel>
 
-                    <!-- Navigation Rail -->
+                    <!-- Navigation -->
                     <StackPanel Grid.Row="2">
-                        <TextBlock Text="传输队列" Foreground="{StaticResource TextMuted}" FontSize="11" FontWeight="SemiBold" Margin="10,0,0,6"/>
-
                         <RadioButton x:Name="NavAll" Style="{StaticResource NavItemStyle}" IsChecked="True" Checked="Nav_Checked">
-                            <DockPanel Width="170">
-                                <TextBlock Text="⚡  全部任务" VerticalAlignment="Center"/>
-                                <Border Background="#1E293B" CornerRadius="9" Padding="7,1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock x:Name="BadgeAll" Text="0" Foreground="#CBD5E1" FontSize="11"/>
-                                </Border>
+                            <DockPanel Width="150">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M3,5 L15,5 M3,9 L15,9 M3,13 L11,13" Stroke="#A1A1AA" StrokeThickness="1.5" StrokeStartLineCap="Round" Width="13" Height="13" Stretch="Uniform" Margin="0,0,9,0"/>
+                                    <TextBlock Text="全部" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock x:Name="BadgeAll" Text="0" Foreground="#71717A" FontFamily="{StaticResource MonoFont}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </DockPanel>
                         </RadioButton>
 
                         <RadioButton x:Name="NavActive" Style="{StaticResource NavItemStyle}" Checked="Nav_Checked">
-                            <DockPanel Width="170">
-                                <TextBlock Text="🚀  正在下载" VerticalAlignment="Center"/>
-                                <Border Background="#1810B981" CornerRadius="9" Padding="7,1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock x:Name="BadgeActive" Text="0" Foreground="#34D399" FontSize="11"/>
-                                </Border>
+                            <DockPanel Width="150">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M8,3 L8,13 M4,9 L8,13.5 L12,9 M3,16 L13,16" Stroke="#F97316" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="13" Height="13" Stretch="Uniform" Margin="0,0,9,0"/>
+                                    <TextBlock Text="下载中" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock x:Name="BadgeActive" Text="0" Foreground="#F97316" FontFamily="{StaticResource MonoFont}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </DockPanel>
                         </RadioButton>
 
                         <RadioButton x:Name="NavDone" Style="{StaticResource NavItemStyle}" Checked="Nav_Checked">
-                            <DockPanel Width="170">
-                                <TextBlock Text="✓   已完成" VerticalAlignment="Center"/>
-                                <Border Background="#1E293B" CornerRadius="9" Padding="7,1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock x:Name="BadgeDone" Text="0" Foreground="#94A3B8" FontSize="11"/>
-                                </Border>
+                            <DockPanel Width="150">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M3,9 L7,13 L14,4" Stroke="#22C55E" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="13" Height="13" Stretch="Uniform" Margin="0,0,9,0"/>
+                                    <TextBlock Text="已完成" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock x:Name="BadgeDone" Text="0" Foreground="#71717A" FontFamily="{StaticResource MonoFont}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </DockPanel>
                         </RadioButton>
 
-                        <Border Height="1" Background="#192232" Margin="6,14,6,12"/>
-                        <TextBlock Text="生态互联" Foreground="{StaticResource TextMuted}" FontSize="11" FontWeight="SemiBold" Margin="10,0,0,6"/>
+                        <Border Height="1" Background="#1D1D23" Margin="4,12"/>
 
                         <RadioButton x:Name="NavBrowser" Style="{StaticResource NavItemStyle}" Checked="Nav_Checked">
-                            <DockPanel Width="170">
-                                <TextBlock Text="🌐  浏览器接管" VerticalAlignment="Center"/>
-                                <Ellipse Width="7" Height="7" Fill="#10B981" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="本地桥接在线"/>
+                            <DockPanel Width="150">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M8,1 A7,7 0 1,0 8,15 A7,7 0 1,0 8,1 M1.5,8 L14.5,8 M8,1 C10.5,4 10.5,12 8,15 C5.5,12 5.5,4 8,1" Stroke="#A1A1AA" StrokeThickness="1.3" Width="13" Height="13" Stretch="Uniform" Margin="0,0,9,0"/>
+                                    <TextBlock Text="浏览器" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <Ellipse Width="6" Height="6" Fill="#22C55E" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </DockPanel>
                         </RadioButton>
 
                         <RadioButton x:Name="NavAgent" Style="{StaticResource NavItemStyle}" Checked="Nav_Checked">
-                            <DockPanel Width="170">
-                                <TextBlock Text="🤖  AI Agent 接口" VerticalAlignment="Center"/>
-                                <Border Background="#248B5CF6" CornerRadius="4" Padding="5,1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="MCP" Foreground="#C4B5FD" FontSize="10" FontWeight="Bold"/>
-                                </Border>
+                            <DockPanel Width="150">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M2,5 L7,9 L2,13 M9,13 L14,13" Stroke="#A1A1AA" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="13" Height="13" Stretch="Uniform" Margin="0,0,9,0"/>
+                                    <TextBlock Text="Agent" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock Text="MCP" Foreground="#71717A" FontFamily="{StaticResource MonoFont}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </DockPanel>
                         </RadioButton>
 
                         <RadioButton x:Name="NavSettings" Style="{StaticResource NavItemStyle}" Checked="Nav_Checked">
-                            <TextBlock Text="⚙   引擎与系统设置" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="M2,5 L14,5 M2,11 L14,11 M6,3 L6,7 M11,9 L11,13" Stroke="#A1A1AA" StrokeThickness="1.5" StrokeStartLineCap="Round" Width="13" Height="13" Stretch="Uniform" Margin="0,0,9,0"/>
+                                <TextBlock Text="设置" VerticalAlignment="Center"/>
+                            </StackPanel>
                         </RadioButton>
                     </StackPanel>
 
-                    <!-- Bottom Live Speedometer & Sparkline -->
+                    <!-- Telemetry Readout -->
                     <Border Grid.Row="3"
-                            Background="#111826"
-                            BorderBrush="#1E2B40"
+                            Background="#131317"
+                            BorderBrush="#222228"
                             BorderThickness="1"
-                            CornerRadius="10"
-                            Padding="12,10">
+                            CornerRadius="7"
+                            Padding="11,9">
                         <StackPanel>
                             <DockPanel>
-                                <TextBlock Text="实时总吞吐" Foreground="{StaticResource TextMuted}" FontSize="11"/>
-                                <TextBlock x:Name="LabSidebarThreads" Text="0 / 64 线程" Foreground="#06B6D4" FontSize="11" HorizontalAlignment="Right"/>
+                                <TextBlock x:Name="LabSidebarSpeed"
+                                           Text="0 B/s"
+                                           Foreground="#F4F4F5"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="15"
+                                           FontWeight="Bold"/>
+                                <TextBlock x:Name="LabSidebarThreads"
+                                           Text="0/64T"
+                                           Foreground="#F97316"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="10.5"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center"/>
                             </DockPanel>
-                            <TextBlock x:Name="LabSidebarSpeed"
-                                       Text="0 B/s"
-                                       Foreground="#FFFFFF"
-                                       FontSize="19"
-                                       FontWeight="Bold"
-                                       Margin="0,3,0,8"/>
-                            <!-- 28-Bar Live Sparkline -->
-                            <UniformGrid x:Name="SparklineGrid" Rows="1" Columns="24" Height="26" VerticalAlignment="Bottom"/>
+                            <UniformGrid x:Name="SparklineGrid" Rows="1" Columns="24" Height="22" Margin="0,8,0,0" VerticalAlignment="Bottom"/>
                         </StackPanel>
                     </Border>
                 </Grid>
             </Border>
 
-            <!-- ================= RIGHT MAIN WORKSPACE ================= -->
+            <!-- ================= RIGHT WORKSPACE ================= -->
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="44"/>
+                    <RowDefinition Height="42"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- Top Custom Window Bar -->
-                <Border Grid.Row="0" BorderBrush="#1A2333" BorderThickness="0,0,0,1" Background="#0E131D">
+                <!-- Top Bar -->
+                <Border Grid.Row="0" BorderBrush="#1F1F25" BorderThickness="0,0,0,1" Background="#111114">
                     <Grid Margin="20,0,8,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -163,36 +173,39 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="LabPageHeader" Text="传输任务中心" Foreground="{StaticResource TextPrimary}" FontSize="13.5" FontWeight="SemiBold"/>
-                            <Border Background="#1410B981" BorderBrush="#3010B981" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="LabBridgeBadge" Text="● Bridge &amp; MCP 127.0.0.1:19820" Foreground="#34D399" FontSize="11"/>
+                            <TextBlock x:Name="LabPageHeader" Text="全部" Foreground="{StaticResource TextPrimary}" FontSize="13" FontWeight="SemiBold"/>
+                            <Border Background="#18181D" BorderBrush="#282830" BorderThickness="1" CornerRadius="4" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="5" Height="5" Fill="#22C55E" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="LabBridgeBadge" Text="127.0.0.1:19820" Foreground="#A1A1AA" FontFamily="{StaticResource MonoFont}" FontSize="10.5"/>
+                                </StackPanel>
                             </Border>
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource WinCtrlBtn}" Click="BtnMinimize_Click" ToolTip="最小化">
-                                <Path Data="M0,0 L10,0" Stroke="#94A3B8" StrokeThickness="1.5"/>
+                            <Button Style="{StaticResource WinCtrlBtn}" Click="BtnMinimize_Click">
+                                <Path Data="M0,0 L9,0" Stroke="#71717A" StrokeThickness="1.3"/>
                             </Button>
-                            <Button Style="{StaticResource WinCtrlBtn}" Click="BtnMaximize_Click" ToolTip="最大化 / 还原">
-                                <Border Width="10" Height="10" BorderBrush="#94A3B8" BorderThickness="1.4" CornerRadius="1.5"/>
+                            <Button Style="{StaticResource WinCtrlBtn}" Click="BtnMaximize_Click">
+                                <Border Width="9" Height="9" BorderBrush="#71717A" BorderThickness="1.3" CornerRadius="1"/>
                             </Button>
-                            <Button Style="{StaticResource WinCloseBtn}" Click="BtnClose_Click" ToolTip="关闭窗口">
-                                <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="#CBD5E1" StrokeThickness="1.5"/>
+                            <Button Style="{StaticResource WinCloseBtn}" Click="BtnClose_Click">
+                                <Path Data="M0,0 L8,8 M8,0 L0,8" Stroke="#A1A1AA" StrokeThickness="1.3"/>
                             </Button>
                         </StackPanel>
                     </Grid>
                 </Border>
 
-                <!-- ==================== VIEW 1: TASKS WORKSPACE ==================== -->
-                <Grid x:Name="ViewTasks" Grid.Row="1" Margin="22,18,22,16">
+                <!-- ==================== VIEW 1: TASKS ==================== -->
+                <Grid x:Name="ViewTasks" Grid.Row="1" Margin="20,16,20,16">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Omnibox Quick-Dispatch Card -->
-                    <Border Grid.Row="0" Style="{StaticResource DarkCardStyle}" Padding="16,14" Margin="0,0,0,14">
+                    <!-- Omnibox -->
+                    <Border Grid.Row="0" Style="{StaticResource DarkCardStyle}" Padding="12" Margin="0,0,0,12">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -205,193 +218,176 @@
                                 <Grid Grid.Column="0">
                                     <TextBox x:Name="TxtUrl"
                                              Style="{StaticResource DarkTextBox}"
-                                             Padding="12,0,90,0"
+                                             Padding="10,0,84,0"
                                              TextChanged="TxtUrl_TextChanged"
                                              KeyDown="TxtUrl_KeyDown"/>
                                     <TextBlock x:Name="HintUrlPlaceholder"
-                                               Text="粘贴或拖拽 HTTP / HTTPS 直链地址，按 Enter 立即分片加速下载..."
+                                               Text="输入或拖拽链接"
                                                Foreground="{StaticResource TextMuted}"
-                                               FontSize="12.8"
-                                               Margin="13,0,12,0"
+                                               FontSize="12.5"
+                                               Margin="12,0,12,0"
                                                VerticalAlignment="Center"
                                                IsHitTestVisible="False"/>
                                     <Border x:Name="BadgeUrlInvalid"
                                             Background="#2AEF4444"
                                             BorderBrush="#EF4444"
                                             BorderThickness="1"
-                                            CornerRadius="5"
-                                            Padding="7,2"
-                                            Margin="0,0,8,0"
+                                            CornerRadius="4"
+                                            Padding="6,1"
+                                            Margin="0,0,7,0"
                                             HorizontalAlignment="Right"
                                             VerticalAlignment="Center"
                                             Visibility="Collapsed"
                                             IsHitTestVisible="False">
-                                        <TextBlock x:Name="TxtUrlInvalid" Foreground="#FCA5A5" FontSize="11"/>
+                                        <TextBlock x:Name="TxtUrlInvalid" Foreground="#FCA5A5" FontSize="10.5"/>
                                     </Border>
                                 </Grid>
 
                                 <Button Grid.Column="1"
                                         Style="{StaticResource GhostDarkButton}"
-                                        Height="36"
+                                        Height="34"
                                         Content="粘贴"
-                                        Margin="8,0,0,0"
+                                        Margin="6,0,0,0"
                                         Click="BtnPaste_Click"/>
 
                                 <Button x:Name="BtnToggleAdvanced"
                                         Grid.Column="2"
                                         Style="{StaticResource GhostDarkButton}"
-                                        Height="36"
-                                        Content="选项 ▾"
-                                        Margin="8,0,0,0"
+                                        Height="34"
+                                        Content="选项"
+                                        Margin="6,0,0,0"
                                         Click="BtnToggleAdvanced_Click"/>
 
                                 <Button x:Name="BtnStartDownload"
                                         Grid.Column="3"
                                         Style="{StaticResource PrimaryGlowButton}"
-                                        Content="⚡ 极速下载"
-                                        Margin="8,0,0,0"
+                                        Content="下载"
+                                        Margin="6,0,0,0"
                                         IsEnabled="False"
                                         Click="BtnStartDownload_Click"/>
                             </Grid>
 
-                            <!-- Collapsible Advanced Options (Folder / FileName / Cookie / Referer) -->
-                            <Grid x:Name="PanelAdvanced" Margin="0,12,0,0" Visibility="Collapsed">
+                            <Grid x:Name="PanelAdvanced" Margin="0,10,0,0" Visibility="Collapsed">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="8"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="68"/>
+                                    <ColumnDefinition Width="52"/>
                                     <ColumnDefinition Width="1.2*"/>
                                     <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="16"/>
-                                    <ColumnDefinition Width="62"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="52"/>
                                     <ColumnDefinition Width="0.9*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="保存位置" Foreground="{StaticResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
-                                <TextBox x:Name="TxtSaveDir" Grid.Row="0" Grid.Column="1" Style="{StaticResource DarkTextBox}" Height="32" FontSize="12.5" TextChanged="TxtSaveDir_TextChanged"/>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="目录" Foreground="{StaticResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TxtSaveDir" Grid.Row="0" Grid.Column="1" Style="{StaticResource DarkTextBox}" Height="30" FontSize="12" TextChanged="TxtSaveDir_TextChanged"/>
                                 <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource GhostDarkButton}" Content="浏览" Margin="6,0,0,0" Click="BtnBrowseSaveDir_Click"/>
 
-                                <TextBlock Grid.Row="0" Grid.Column="4" Text="文件名" Foreground="{StaticResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
-                                <TextBox x:Name="TxtFileName" Grid.Row="0" Grid.Column="5" Style="{StaticResource DarkTextBox}" Height="32" FontSize="12.5" TextChanged="TxtFileName_TextChanged"/>
+                                <TextBlock Grid.Row="0" Grid.Column="4" Text="文件名" Foreground="{StaticResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TxtFileName" Grid.Row="0" Grid.Column="5" Style="{StaticResource DarkTextBox}" Height="30" FontSize="12" TextChanged="TxtFileName_TextChanged"/>
 
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Referer" Foreground="{StaticResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
-                                <TextBox x:Name="TxtReferer" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource DarkTextBox}" Height="32" FontSize="12"/>
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Referer" Foreground="{StaticResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TxtReferer" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource DarkTextBox}" Height="30" FontSize="11.5"/>
 
-                                <TextBlock Grid.Row="2" Grid.Column="4" Text="Cookie" Foreground="{StaticResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
-                                <TextBox x:Name="TxtCookie" Grid.Row="2" Grid.Column="5" Style="{StaticResource DarkTextBox}" Height="32" FontSize="12"/>
+                                <TextBlock Grid.Row="2" Grid.Column="4" Text="Cookie" Foreground="{StaticResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TxtCookie" Grid.Row="2" Grid.Column="5" Style="{StaticResource DarkTextBox}" Height="30" FontSize="11.5"/>
                             </Grid>
                         </StackPanel>
                     </Border>
 
                     <!-- Action Strip -->
-                    <DockPanel Grid.Row="1" Margin="2,0,2,10">
-                        <TextBlock x:Name="LabListSummary" Text="当前队列共 0 个任务" Foreground="{StaticResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
+                    <DockPanel Grid.Row="1" Margin="2,0,2,8">
+                        <TextBlock x:Name="LabListSummary" Text="0 项" Foreground="{StaticResource TextMuted}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Style="{StaticResource GhostDarkButton}" Height="28" Content="📂 打开下载目录" Click="BtnOpenDefaultFolder_Click"/>
-                            <Button x:Name="BtnClearDone" Style="{StaticResource GhostDarkButton}" Height="28" Content="🧹 清理已结束" Margin="8,0,0,0" Visibility="Collapsed" Click="BtnClearDone_Click"/>
+                            <Button Style="{StaticResource GhostDarkButton}" Height="26" Content="打开目录" Click="BtnOpenDefaultFolder_Click"/>
+                            <Button x:Name="BtnClearDone" Style="{StaticResource GhostDarkButton}" Height="26" Content="清空已结束" Margin="6,0,0,0" Visibility="Collapsed" Click="BtnClearDone_Click"/>
                         </StackPanel>
                     </DockPanel>
 
-                    <!-- Task List Scroll Area -->
+                    <!-- List -->
                     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <Grid>
-                            <Border x:Name="EmptyStateBorder"
-                                    Style="{StaticResource DarkCardStyle}"
-                                    VerticalAlignment="Top"
-                                    Padding="30,44">
-                                <StackPanel HorizontalAlignment="Center">
-                                    <Border Width="52" Height="52" CornerRadius="14" Background="#122230" BorderBrush="#2410B981" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,14">
-                                        <Path Data="M12,3 L12,15 M7,10 L12,15.5 L17,10 M5,19 L19,19"
-                                              Stroke="#10B981" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                              Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <TextBlock Text="传输队列空闲中" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="支持上方输入链接、Chrome/Edge 浏览器自动接管、或由 AI Agent 通过 MCP/API 直接投递任务"
-                                               Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,6,0,0" HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
+                            <StackPanel x:Name="EmptyStateBorder" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,60,0,0">
+                                <Path Data="M12,3 L12,15 M7,10 L12,15.5 L17,10 M5,19 L19,19"
+                                      Stroke="#32323A" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Width="28" Height="28" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                                <TextBlock Text="暂无任务" Foreground="{StaticResource TextMuted}" FontSize="12.5" HorizontalAlignment="Center"/>
+                            </StackPanel>
 
                             <StackPanel x:Name="TaskCardsStack"/>
                         </Grid>
                     </ScrollViewer>
                 </Grid>
 
-                <!-- ==================== VIEW 2: BROWSER INTEGRATION ==================== -->
+                <!-- ==================== VIEW 2: BROWSER ==================== -->
                 <ScrollViewer x:Name="ViewBrowser" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="24,20,24,24">
-                        <Border Style="{StaticResource DarkCardStyle}" Padding="20,18" Margin="0,0,0,14">
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock Text="1. Chrome / Microsoft Edge 浏览器原生直下加速（推荐）" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="Bold"/>
-                                    <Border Background="#1810B981" CornerRadius="6" Padding="8,2" HorizontalAlignment="Right">
-                                        <TextBlock Text="不弹窗 · 浏览器内 64 线程流式加速" Foreground="#34D399" FontSize="11.5"/>
+                    <StackPanel Margin="20,16,20,20">
+                        <Border Style="{StaticResource DarkCardStyle}" Padding="16" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="12"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0">
+                                    <TextBlock Text="Chrome / Edge 扩展" Foreground="{StaticResource TextPrimary}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Border Background="#1E1E24" BorderBrush="#2D2D36" BorderThickness="1" CornerRadius="4" Padding="6,2" HorizontalAlignment="Right">
+                                        <TextBlock Text="MV3 · 浏览器直下" Foreground="#A1A1AA" FontFamily="{StaticResource MonoFont}" FontSize="10.5"/>
                                     </Border>
                                 </DockPanel>
-                                <TextBlock Text="配套扩展默认直接在浏览器原生下载栏内完成加速（保留浏览器下载进度、记录与保存路径，不弹出外部窗口）：FluxDown 托盘在线时提供 64 线程实时流式直传与 Cookie/Referer 透传；未启动客户端时自动降级为纯浏览器 6 线程分片加速。"
-                                           Foreground="{StaticResource TextSecondary}" FontSize="12.8" TextWrapping="Wrap" Margin="0,8,0,14"/>
-
-                                <Border Background="#0D121C" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,14">
-                                    <StackPanel>
-                                        <TextBlock Text="三步启用浏览器扩展：" Foreground="#34D399" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                                        <TextBlock Text="① 点击下方「打开扩展目录」定位 BrowserExtension 文件夹" Foreground="{StaticResource TextPrimary}" FontSize="12.5" Margin="0,2"/>
-                                        <TextBlock Text="② 在浏览器地址栏打开 edge://extensions 或 chrome://extensions，开启「开发人员模式」" Foreground="{StaticResource TextPrimary}" FontSize="12.5" Margin="0,2"/>
-                                        <TextBlock Text="③ 点击「加载解压缩的扩展」并选择 BrowserExtension 文件夹即可生效" Foreground="{StaticResource TextPrimary}" FontSize="12.5" Margin="0,2"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Style="{StaticResource PrimaryGlowButton}" Content="📂 打开扩展目录" Click="BtnOpenExtDir_Click"/>
-                                    <Button Style="{StaticResource GhostDarkButton}" Height="36" Content="复制 edge://extensions" Margin="10,0,0,0" Click="BtnCopyEdgeExtUrl_Click"/>
-                                    <Button Style="{StaticResource GhostDarkButton}" Height="36" Content="复制 chrome://extensions" Margin="10,0,0,0" Click="BtnCopyChromeExtUrl_Click"/>
+                                <StackPanel Grid.Row="2" Orientation="Horizontal">
+                                    <Button Style="{StaticResource PrimaryGlowButton}" Content="打开扩展目录" Click="BtnOpenExtDir_Click"/>
+                                    <Button Style="{StaticResource GhostDarkButton}" Height="34" Content="edge://extensions" FontFamily="{StaticResource MonoFont}" Margin="8,0,0,0" Click="BtnCopyEdgeExtUrl_Click"/>
+                                    <Button Style="{StaticResource GhostDarkButton}" Height="34" Content="chrome://extensions" FontFamily="{StaticResource MonoFont}" Margin="8,0,0,0" Click="BtnCopyChromeExtUrl_Click"/>
                                 </StackPanel>
-                            </StackPanel>
+                            </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource DarkCardStyle}" Padding="20,18" Margin="0,0,0,14">
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock Text="2. 系统级自定义协议唤醒 (fluxdown://)" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="Bold"/>
-                                    <TextBlock x:Name="LabProtocolStatus" Text="✓ 已注册" Foreground="#34D399" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                        <Border Style="{StaticResource DarkCardStyle}" Padding="16">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="12"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0">
+                                    <TextBlock Text="系统协议与油猴脚本" Foreground="{StaticResource TextPrimary}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="LabProtocolStatus" Text="已注册" Foreground="#22C55E" FontFamily="{StaticResource MonoFont}" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </DockPanel>
-                                <TextBlock Text="即使 FluxDown 未在后台运行，网页、书签脚本或浏览器扩展也可通过 fluxdown://download?url=... 直接唤醒客户端并自动建立分片下载任务。"
-                                           Foreground="{StaticResource TextSecondary}" FontSize="12.8" TextWrapping="Wrap" Margin="0,8,0,14"/>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Style="{StaticResource GhostDarkButton}" Content="🔄 重新修复协议注册" Click="BtnRegisterProtocol_Click"/>
-                                    <Button Style="{StaticResource GhostDarkButton}" Content="📋 复制油猴网页接管脚本 (Userscript)" Margin="10,0,0,0" Click="BtnCopyUserscript_Click"/>
+                                <StackPanel Grid.Row="2" Orientation="Horizontal">
+                                    <Button Style="{StaticResource GhostDarkButton}" Height="32" Content="注册 fluxdown://" Click="BtnRegisterProtocol_Click"/>
+                                    <Button Style="{StaticResource GhostDarkButton}" Height="32" Content="复制 Userscript" Margin="8,0,0,0" Click="BtnCopyUserscript_Click"/>
                                 </StackPanel>
-                            </StackPanel>
+                            </Grid>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- ==================== VIEW 3: AI AGENT & MCP HUB ==================== -->
+                <!-- ==================== VIEW 3: AGENT ==================== -->
                 <ScrollViewer x:Name="ViewAgent" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="24,20,24,24">
-                        <Border Style="{StaticResource DarkCardStyle}" Padding="20,18" Margin="0,0,0,14">
+                    <StackPanel Margin="20,16,20,20">
+                        <Border Style="{StaticResource DarkCardStyle}" Padding="16" Margin="0,0,0,10">
                             <StackPanel>
-                                <DockPanel>
-                                    <TextBlock Text="Model Context Protocol (MCP) 原生接入" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="Bold"/>
-                                    <TextBlock x:Name="LabMcpRegStatus" Text="检测中..." Foreground="#C4B5FD" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                <DockPanel Margin="0,0,0,12">
+                                    <TextBlock Text="MCP Server" Foreground="{StaticResource TextPrimary}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="LabMcpRegStatus" Text="未注册" Foreground="#F97316" FontFamily="{StaticResource MonoFont}" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </DockPanel>
-                                <TextBlock Text="FluxDown 本体直接内置标准 MCP Server（同时支持 Stdio 管道模式与 Streamable HTTP /mcp 端点），AI Agent 可直接调用 fluxdown_download、fluxdown_batch_download 等 6 个工具高速拉取文件并自动校验 SHA-256。"
-                                           Foreground="{StaticResource TextSecondary}" FontSize="12.8" TextWrapping="Wrap" Margin="0,8,0,14"/>
 
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                                    <Button Style="{StaticResource PrimaryGlowButton}" Content="🚀 一键注册到 Antigravity (MCP + Skill)" Click="BtnRegisterAgentMcp_Click"/>
-                                    <Button Style="{StaticResource GhostDarkButton}" Height="36" Content="📋 复制 MCP JSON 配置" Margin="10,0,0,0" Click="BtnCopyMcpJson_Click"/>
-                                    <Button Style="{StaticResource GhostDarkButton}" Height="36" Content="📋 复制 OpenAPI 地址" Margin="10,0,0,0" Click="BtnCopyOpenApi_Click"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <Button Style="{StaticResource PrimaryGlowButton}" Content="注册到 Antigravity" Click="BtnRegisterAgentMcp_Click"/>
+                                    <Button Style="{StaticResource GhostDarkButton}" Height="34" Content="复制配置" Margin="8,0,0,0" Click="BtnCopyMcpJson_Click"/>
+                                    <Button Style="{StaticResource GhostDarkButton}" Height="34" Content="OpenAPI" FontFamily="{StaticResource MonoFont}" Margin="8,0,0,0" Click="BtnCopyOpenApi_Click"/>
                                 </StackPanel>
 
-                                <TextBlock Text="通用 mcp_config.json 配置片段（适用于 Antigravity / Claude Code / Cursor / Windsurf）：" Foreground="{StaticResource TextSecondary}" FontSize="12" Margin="0,0,0,6"/>
                                 <TextBox x:Name="TxtMcpSnippet"
                                          Style="{StaticResource DarkTextBox}"
                                          FontFamily="{StaticResource MonoFont}"
-                                         FontSize="12"
-                                         Height="135"
-                                         Padding="12,10"
+                                         FontSize="11.5"
+                                         Height="122"
+                                         Padding="10,8"
                                          VerticalContentAlignment="Top"
                                          AcceptsReturn="True"
                                          IsReadOnly="True"
@@ -399,15 +395,15 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource DarkCardStyle}" Padding="20,18">
+                        <Border Style="{StaticResource DarkCardStyle}" Padding="16">
                             <StackPanel>
-                                <TextBlock Text="HTTP REST API 与 CLI 命令行调用示例" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
+                                <TextBlock Text="Endpoints &amp; CLI" Foreground="{StaticResource TextPrimary}" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
                                 <TextBox x:Name="TxtApiExamples"
                                          Style="{StaticResource DarkTextBox}"
                                          FontFamily="{StaticResource MonoFont}"
-                                         FontSize="12"
-                                         Height="175"
-                                         Padding="12,10"
+                                         FontSize="11.5"
+                                         Height="116"
+                                         Padding="10,8"
                                          VerticalContentAlignment="Top"
                                          AcceptsReturn="True"
                                          IsReadOnly="True"
@@ -417,82 +413,81 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- ==================== VIEW 4: ENGINE & SYSTEM SETTINGS ==================== -->
+                <!-- ==================== VIEW 4: SETTINGS ==================== -->
                 <ScrollViewer x:Name="ViewSettings" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="24,20,24,24">
-                        <Border Style="{StaticResource DarkCardStyle}" Padding="22,20" Margin="0,0,0,14">
+                    <StackPanel Margin="20,16,20,20">
+                        <Border Style="{StaticResource DarkCardStyle}" Padding="18,16" Margin="0,0,0,10">
                             <StackPanel>
-                                <TextBlock Text="多线程分片引擎配置" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="Bold" Margin="0,0,0,16"/>
-
-                                <Grid Margin="0,0,0,16">
+                                <Grid Margin="0,0,0,14">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="96"/>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="72"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="最大并发线程" Foreground="{StaticResource TextPrimary}" FontSize="13" VerticalAlignment="Center"/>
+                                    <TextBlock Text="最大线程" Foreground="{StaticResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
                                     <Slider x:Name="SliderMaxThreads" Grid.Column="1" Minimum="1" Maximum="128" SmallChange="1" LargeChange="8" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0" ValueChanged="SliderMaxThreads_ValueChanged"/>
-                                    <TextBlock x:Name="LabMaxThreadsVal" Grid.Column="2" Text="64 线程" Foreground="#34D399" FontWeight="Bold" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
-
-                                <Grid Margin="0,0,0,16">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="120"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="90"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="全局下载限速" Foreground="{StaticResource TextPrimary}" FontSize="13" VerticalAlignment="Center"/>
-                                    <Slider x:Name="SliderSpeedCap" Grid.Column="1" Minimum="0" Maximum="42" SmallChange="1" LargeChange="4" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0" ValueChanged="SliderSpeedCap_ValueChanged"/>
-                                    <TextBlock x:Name="LabSpeedCapVal" Grid.Column="2" Text="无限制" Foreground="#22D3EE" FontWeight="Bold" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="LabMaxThreadsVal" Grid.Column="2" Text="64" Foreground="#F4F4F5" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
 
                                 <Grid Margin="0,0,0,14">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="96"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="72"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="全局限速" Foreground="{StaticResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
+                                    <Slider x:Name="SliderSpeedCap" Grid.Column="1" Minimum="0" Maximum="42" SmallChange="1" LargeChange="4" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0" ValueChanged="SliderSpeedCap_ValueChanged"/>
+                                    <TextBlock x:Name="LabSpeedCapVal" Grid.Column="2" Text="不限" Foreground="#F97316" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="96"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="默认保存目录" Foreground="{StaticResource TextPrimary}" FontSize="13" VerticalAlignment="Center"/>
-                                    <TextBox x:Name="TxtSettingsDefaultDir" Grid.Column="1" Style="{StaticResource DarkTextBox}" Height="34" Margin="8,0" TextChanged="TxtSettingsDefaultDir_TextChanged"/>
-                                    <Button Grid.Column="2" Style="{StaticResource GhostDarkButton}" Height="34" Content="选择目录" Click="BtnSettingsPickDir_Click"/>
+                                    <TextBlock Text="默认目录" Foreground="{StaticResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="TxtSettingsDefaultDir" Grid.Column="1" Style="{StaticResource DarkTextBox}" Height="32" Margin="8,0" TextChanged="TxtSettingsDefaultDir_TextChanged"/>
+                                    <Button Grid.Column="2" Style="{StaticResource GhostDarkButton}" Height="32" Content="浏览" Click="BtnSettingsPickDir_Click"/>
                                 </Grid>
 
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="96"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="默认 User-Agent" Foreground="{StaticResource TextPrimary}" FontSize="13" VerticalAlignment="Center"/>
-                                    <TextBox x:Name="TxtSettingsUa" Grid.Column="1" Style="{StaticResource DarkTextBox}" Height="34" Margin="8,0,0,0" TextChanged="TxtSettingsUa_TextChanged"/>
+                                    <TextBlock Text="User-Agent" Foreground="{StaticResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="TxtSettingsUa" Grid.Column="1" Style="{StaticResource DarkTextBox}" Height="32" Margin="8,0,0,0" TextChanged="TxtSettingsUa_TextChanged"/>
                                 </Grid>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource DarkCardStyle}" Padding="22,18">
-                            <StackPanel>
-                                <TextBlock Text="桌面行为与后台守护" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="Bold" Margin="0,0,0,14"/>
-                                <CheckBox x:Name="ChkMinimizeTray" Content="点击关闭按钮时最小化到系统托盘（保持浏览器接管与 AI Agent 服务持续在线）" Foreground="{StaticResource TextPrimary}" FontSize="13" Margin="0,0,0,10" Checked="ChkBehavior_Changed" Unchecked="ChkBehavior_Changed"/>
-                                <CheckBox x:Name="ChkSoundComplete" Content="下载任务完成时播放系统清脆提示音" Foreground="{StaticResource TextPrimary}" FontSize="13" Margin="0,0,0,16" Checked="ChkBehavior_Changed" Unchecked="ChkBehavior_Changed"/>
-                                <Button Style="{StaticResource GhostDarkButton}" Width="160" HorizontalAlignment="Left" Foreground="#FCA5A5" Content="⏻ 彻底退出 FluxDown" Click="BtnFullQuit_Click"/>
-                            </StackPanel>
+                        <Border Style="{StaticResource DarkCardStyle}" Padding="18,16">
+                            <DockPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <CheckBox x:Name="ChkMinimizeTray" Content="关闭时最小化到托盘" Margin="0,0,22,0" Checked="ChkBehavior_Changed" Unchecked="ChkBehavior_Changed"/>
+                                    <CheckBox x:Name="ChkSoundComplete" Content="完成提示音" Checked="ChkBehavior_Changed" Unchecked="ChkBehavior_Changed"/>
+                                </StackPanel>
+                                <Button Style="{StaticResource GhostDarkButton}" HorizontalAlignment="Right" Foreground="#FCA5A5" Content="退出程序" Click="BtnFullQuit_Click"/>
+                            </DockPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- Floating Toast Notification -->
+                <!-- Minimal Toast -->
                 <Border x:Name="ToastBanner"
                         Grid.Row="1"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
-                        Margin="24,0,24,20"
-                        Background="#F2162234"
-                        BorderBrush="#10B981"
+                        Margin="20,0,20,16"
+                        Background="#18181D"
+                        BorderBrush="#F97316"
                         BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="14,9"
+                        CornerRadius="6"
+                        Padding="12,7"
                         Visibility="Collapsed"
                         IsHitTestVisible="False">
-                    <TextBlock x:Name="TxtToastBanner" Foreground="#FFFFFF" FontSize="12.8"/>
+                    <TextBlock x:Name="TxtToastBanner" Foreground="#F4F4F5" FontSize="12"/>
                 </Border>
             </Grid>
         </Grid>
