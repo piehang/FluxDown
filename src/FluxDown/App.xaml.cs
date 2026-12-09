@@ -87,6 +87,11 @@ namespace FluxDown
                 if (string.Equals(a, "--tray", StringComparison.OrdinalIgnoreCase))
                     startInTray = true;
             }
+            if (!string.IsNullOrEmpty(protoUrl) && protoUrl.StartsWith("fluxdown://tray", StringComparison.OrdinalIgnoreCase))
+            {
+                startInTray = true;
+                protoUrl = null;
+            }
 
             if (!startInTray)
             {

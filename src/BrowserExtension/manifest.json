@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "FluxDown 极速下载接管助手",
-  "version": "2.0.0",
-  "description": "自动接管 Chrome / Edge 浏览器大文件下载，透传登录态 Cookie 与 Referer 至 FluxDown 64 线程高速分片引擎。",
+  "name": "FluxDown 浏览器原生极速下载加速器",
+  "version": "2.1.0",
+  "description": "直接在 Chrome / Edge 浏览器原生下载栏实现多线程流式加速（64 线程引擎直传 + 离线纯浏览器 6 线程分片加速），不弹窗、不丢下载记录。",
   "permissions": [
     "downloads",
     "contextMenus",
     "cookies",
     "storage",
-    "tabs"
+    "tabs",
+    "offscreen"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -17,7 +18,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "FluxDown 极速流下载器",
+    "default_title": "FluxDown 极速下载加速器",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

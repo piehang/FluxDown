@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -15,6 +16,7 @@ namespace FluxDown.Server
     /// <summary>
     /// Zero-UAC loopback HTTP/1.1 server on 127.0.0.1:19820 using TcpListener (never touches http.sys URLACLs!).
     /// Serves:
+    /// - Browser Direct-Stream Accelerator Proxy (/api/v1/stream/prepare &amp; GET /api/v1/stream/{token}/{name})
     /// - Browser Extension Bridge (/api/v1/...) with full CORS + Access-Control-Allow-Private-Network
     /// - AI Agent REST API + OpenAPI 3.1.0 (/openapi.json)
     /// - Streamable HTTP MCP Endpoint (POST /mcp)
@@ -22,6 +24,17 @@ namespace FluxDown.Server
     /// </summary>
     public sealed class LocalApiServer : IDisposable
     {
+        private sealed class StreamTicket
+        {
+            public string Token;
+            public DownloadOptions Options;
+            public string SuggestedFileName;
+            public DateTime CreatedAt;
+        }
+
+        private readonly ConcurrentDictionary<string, StreamTicket> _streamTickets =
+            new ConcurrentDictionary<string, StreamTicket>(StringComparer.OrdinalIgnoreCase);
+
         private TcpListener _listener;
         private volatile bool _running;
         public int BoundPort { get; private set; }
@@ -96,6 +109,15 @@ namespace FluxDown.Server
                         int qIdx = path.IndexOf('?');
                         if (qIdx >= 0) path = path.Substring(0, qIdx);
 
+                        // Direct real-time multi-thread streaming proxy into Chrome/Edge native download manager
+                        if (string.Equals(method, "GET", StringComparison.OrdinalIgnoreCase) &&
+                            path.StartsWith("/api/v1/stream/", StringComparison.OrdinalIgnoreCase) &&
+                            !path.Equals("/api/v1/stream/prepare", StringComparison.OrdinalIgnoreCase))
+                        {
+                            HandleBrowserStreamDownload(client, stream, path);
+                            return;
+                        }
+
                         RouteResult rr = await RouteRequestAsync(method.ToUpperInvariant(), path, body);
                         byte[] bytes = string.IsNullOrEmpty(rr.Body) ? new byte[0] : Encoding.UTF8.GetBytes(rr.Body);
                         WriteHttpResponse(stream, rr.Status, StatusText(rr.Status), rr.ContentType, bytes);
@@ -165,6 +187,68 @@ namespace FluxDown.Server
                     var ev = ShowWindowRequested;
                     if (ev != null) ev();
                     return JsonHelper.Serialize(new Dictionary<string, object> { { "ok", true } });
+                }
+
+                if (path == "/api/v1/stream/prepare" && method == "POST")
+                {
+                    var req = JsonHelper.ParseObject(body);
+                    string url = JsonHelper.GetString(req, "url");
+                    if (string.IsNullOrWhiteSpace(url))
+                    {
+                        setStatus(400);
+                        return JsonHelper.Serialize(new Dictionary<string, object> { { "ok", false }, { "error", "Missing url" } });
+                    }
+
+                    // Prune expired tickets older than 5 minutes
+                    DateTime cutoff = DateTime.UtcNow.AddMinutes(-5);
+                    foreach (var kv in _streamTickets)
+                    {
+                        if (kv.Value.CreatedAt < cutoff)
+                        {
+                            StreamTicket dummy;
+                            _streamTickets.TryRemove(kv.Key, out dummy);
+                        }
+                    }
+
+                    string reqFileName = JsonHelper.GetString(req, "file_name");
+                    string suggested = !string.IsNullOrWhiteSpace(reqFileName)
+                        ? ValidatorsAndUtils.SanitizeFileName(reqFileName)
+                        : ValidatorsAndUtils.ExtractFileNameFromUrl(url);
+                    if (string.IsNullOrWhiteSpace(suggested)) suggested = "download.bin";
+
+                    string token = Guid.NewGuid().ToString("N");
+                    var opts = new DownloadOptions
+                    {
+                        Url = url,
+                        FileName = reqFileName,
+                        FileNameLocked = !string.IsNullOrWhiteSpace(reqFileName),
+                        Referer = JsonHelper.GetString(req, "referer"),
+                        Cookie = JsonHelper.GetString(req, "cookie"),
+                        UserAgent = JsonHelper.GetString(req, "user_agent"),
+                        Headers = JsonHelper.GetStringMap(req, "headers"),
+                        MaxThreadsOverride = JsonHelper.GetInt(req, "max_threads", 0),
+                        SourceTag = "浏览器直下加速",
+                        StreamMode = true
+                    };
+
+                    _streamTickets[token] = new StreamTicket
+                    {
+                        Token = token,
+                        Options = opts,
+                        SuggestedFileName = suggested,
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    string streamUrl = string.Format("http://127.0.0.1:{0}/api/v1/stream/{1}/{2}",
+                        BoundPort, token, Uri.EscapeDataString(suggested));
+
+                    return JsonHelper.Serialize(new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "token", token },
+                        { "file_name", suggested },
+                        { "stream_url", streamUrl }
+                    });
                 }
 
                 if (path == "/api/v1/tasks" && method == "GET")
@@ -420,6 +504,192 @@ namespace FluxDown.Server
             stream.Flush();
         }
 
+        private void HandleBrowserStreamDownload(TcpClient client, NetworkStream stream, string path)
+        {
+            string rest = path.Substring("/api/v1/stream/".Length).Trim('/');
+            string[] segs = rest.Split('/');
+            string token = segs.Length > 0 ? segs[0] : "";
+
+            StreamTicket ticket;
+            if (string.IsNullOrWhiteSpace(token) || !_streamTickets.TryGetValue(token, out ticket))
+            {
+                byte[] err = Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"Stream token expired or invalid\"}");
+                WriteHttpResponse(stream, 404, "Not Found", "application/json; charset=utf-8", err);
+                return;
+            }
+
+            // Clone options in case browser issues a retry on the same ticket within TTL
+            var opts = new DownloadOptions
+            {
+                Url = ticket.Options.Url,
+                FileName = ticket.Options.FileName,
+                FileNameLocked = ticket.Options.FileNameLocked,
+                Referer = ticket.Options.Referer,
+                Cookie = ticket.Options.Cookie,
+                UserAgent = ticket.Options.UserAgent,
+                Headers = ticket.Options.Headers != null
+                    ? new Dictionary<string, string>(ticket.Options.Headers, StringComparer.OrdinalIgnoreCase)
+                    : null,
+                MaxThreadsOverride = ticket.Options.MaxThreadsOverride,
+                SourceTag = "浏览器直下加速",
+                StreamMode = true
+            };
+
+            DownloadTaskItem item;
+            try
+            {
+                item = DownloadEngine.StartNewTask(opts);
+            }
+            catch (Exception ex)
+            {
+                byte[] err = Encoding.UTF8.GetBytes(JsonHelper.Serialize(new Dictionary<string, object> { { "ok", false }, { "error", ex.Message } }));
+                WriteHttpResponse(stream, 400, "Bad Request", "application/json; charset=utf-8", err);
+                return;
+            }
+
+            NetFile nf = item.NetFile;
+            bool completedOk = false;
+            FileStream openFs = null;
+            string openPath = null;
+
+            try
+            {
+                // Phase 1: Wait for Thread 0 headers (Content-Length + Content-Disposition) up to 25s
+                long waitStart = DownloadEngine.GetTimeMs();
+                while (nf.State < NetState.Get && nf.State != NetState.Error && !DownloadEngine.IsShuttingDown)
+                {
+                    if (DownloadEngine.GetTimeMs() - waitStart > 25000)
+                        break;
+                    if (IsClientDisconnected(client))
+                        return;
+                    nf.DataAvailableEvent.Wait(80);
+                    nf.DataAvailableEvent.Reset();
+                }
+
+                if (nf.State < NetState.Get || nf.State == NetState.Error)
+                {
+                    byte[] err = Encoding.UTF8.GetBytes("{\"ok\":false,\"error\":\"Upstream response failed or timed out\"}");
+                    WriteHttpResponse(stream, 502, "Bad Gateway", "application/json; charset=utf-8", err);
+                    return;
+                }
+
+                // Phase 2: Send HTTP/1.1 download response headers directly to Chrome/Edge
+                client.SendTimeout = Timeout.Infinite;
+                string fileName = !string.IsNullOrWhiteSpace(nf.LocalName) ? nf.LocalName : ticket.SuggestedFileName;
+                string asciiName = MakeAsciiFallbackFileName(fileName);
+                string utf8Escaped = Uri.EscapeDataString(fileName);
+
+                var sb = new StringBuilder();
+                sb.Append("HTTP/1.1 200 OK\r\n");
+                sb.Append("Content-Type: application/octet-stream\r\n");
+                sb.AppendFormat("Content-Disposition: attachment; filename=\"{0}\"; filename*=UTF-8''{1}\r\n", asciiName, utf8Escaped);
+                if (!nf.IsUnknownSize && nf.FileSize >= 0)
+                    sb.AppendFormat("Content-Length: {0}\r\n", nf.FileSize);
+                sb.Append("Cache-Control: no-store\r\n");
+                sb.Append("X-FluxDown-Accelerated: 1\r\n");
+                sb.Append("Access-Control-Allow-Origin: *\r\n");
+                sb.Append("Connection: close\r\n\r\n");
+
+                byte[] hdrBytes = Encoding.ASCII.GetBytes(sb.ToString());
+                stream.Write(hdrBytes, 0, hdrBytes.Length);
+                stream.Flush();
+
+                // Phase 3: Real-time sequential chunk streaming loop (reads flushed bytes from 64-thread engine)
+                long sentOffset = 0;
+                byte[] ioBuf = new byte[65536];
+
+                while (!DownloadEngine.IsShuttingDown)
+                {
+                    string tempPath;
+                    long relOffset, availBytes;
+                    bool streamDone, streamFailed;
+                    bool hasData = nf.TryGetStreamReadable(sentOffset, out tempPath, out relOffset, out availBytes, out streamDone, out streamFailed);
+
+                    if (hasData && availBytes > 0)
+                    {
+                        if (!string.Equals(openPath, tempPath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (openFs != null) { try { openFs.Dispose(); } catch { } openFs = null; }
+                            openFs = new FileStream(tempPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 65536);
+                            openPath = tempPath;
+                        }
+                        if (openFs.Position != relOffset)
+                            openFs.Seek(relOffset, SeekOrigin.Begin);
+
+                        int toRead = (int)Math.Min((long)ioBuf.Length, availBytes);
+                        int n = openFs.Read(ioBuf, 0, toRead);
+                        if (n > 0)
+                        {
+                            stream.Write(ioBuf, 0, n);
+                            sentOffset += n;
+                        }
+                        else
+                        {
+                            Thread.Sleep(5);
+                        }
+                        continue;
+                    }
+
+                    if (streamDone)
+                    {
+                        stream.Flush();
+                        completedOk = true;
+                        break;
+                    }
+
+                    if (streamFailed || item.State == TaskLoadState.Aborted)
+                        break;
+
+                    if (IsClientDisconnected(client))
+                        break;
+
+                    nf.DataAvailableEvent.Wait(50);
+                    nf.DataAvailableEvent.Reset();
+                }
+            }
+            catch
+            {
+                // Client cancelled or network stream closed
+                completedOk = false;
+            }
+            finally
+            {
+                // Release read file handle BEFORE CompleteStream deletes temp chunk files!
+                if (openFs != null) { try { openFs.Dispose(); } catch { } openFs = null; }
+                nf.CompleteStream(completedOk);
+                StreamTicket removed;
+                _streamTickets.TryRemove(token, out removed);
+            }
+        }
+
+        private static bool IsClientDisconnected(TcpClient client)
+        {
+            try
+            {
+                Socket s = client.Client;
+                return s != null && s.Poll(0, SelectMode.SelectRead) && s.Available == 0;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        private static string MakeAsciiFallbackFileName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "download.bin";
+            var sb = new StringBuilder(name.Length);
+            foreach (char c in name)
+            {
+                if (c >= 32 && c < 127 && c != '"' && c != '\\' && c != ';')
+                    sb.Append(c);
+                else if (c == ' ')
+                    sb.Append('_');
+            }
+            string res = sb.ToString().Trim();
+            return string.IsNullOrEmpty(res) ? "download.bin" : res;
+        }
+
         private static string StatusText(int code)
         {
             switch (code)
@@ -429,6 +699,7 @@ namespace FluxDown.Server
                 case 204: return "No Content";
                 case 400: return "Bad Request";
                 case 404: return "Not Found";
+                case 502: return "Bad Gateway";
                 default: return "Internal Server Error";
             }
         }

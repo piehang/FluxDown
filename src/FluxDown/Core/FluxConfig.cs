@@ -10,7 +10,7 @@ namespace FluxDown.Core
 {
     public static class FluxConfig
     {
-        public const string AppVersion = "2.0.0";
+        public const string AppVersion = "2.1.0";
         public const int DefaultPort = 19820;
 
         private static readonly object SyncRoot = new object();
@@ -37,7 +37,7 @@ namespace FluxDown.Core
             ServerPort = DefaultPort;
             MinimizeToTray = true;
             SoundOnComplete = true;
-            CustomUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 FluxDown/2.0";
+            CustomUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 FluxDown/2.1";
             Load();
         }
 

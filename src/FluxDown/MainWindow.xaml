@@ -62,7 +62,7 @@
                         </Border>
                         <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="FluxDown" Foreground="#FFFFFF" FontSize="16" FontWeight="Bold"/>
-                            <TextBlock Text="64-THREAD ENGINE · v2.0" Foreground="#10B981" FontSize="9.5" FontWeight="SemiBold"/>
+                            <TextBlock Text="64-THREAD ENGINE · v2.1" Foreground="#10B981" FontSize="9.5" FontWeight="SemiBold"/>
                         </StackPanel>
                     </StackPanel>
 
@@ -325,12 +325,12 @@
                         <Border Style="{StaticResource DarkCardStyle}" Padding="20,18" Margin="0,0,0,14">
                             <StackPanel>
                                 <DockPanel>
-                                    <TextBlock Text="1. Chrome / Microsoft Edge 官方扩展接管（推荐）" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="Bold"/>
+                                    <TextBlock Text="1. Chrome / Microsoft Edge 浏览器原生直下加速（推荐）" Foreground="{StaticResource TextPrimary}" FontSize="15" FontWeight="Bold"/>
                                     <Border Background="#1810B981" CornerRadius="6" Padding="8,2" HorizontalAlignment="Right">
-                                        <TextBlock Text="Manifest V3 · 支持 Cookie 透传" Foreground="#34D399" FontSize="11.5"/>
+                                        <TextBlock Text="不弹窗 · 浏览器内 64 线程流式加速" Foreground="#34D399" FontSize="11.5"/>
                                     </Border>
                                 </DockPanel>
-                                <TextBlock Text="配套扩展可自动接管浏览器大文件下载、提供网页右键「使用 FluxDown 极速下载」菜单，并自动将当前网站登录态 Cookie 与 Referer 透传给多线程引擎。"
+                                <TextBlock Text="配套扩展默认直接在浏览器原生下载栏内完成加速（保留浏览器下载进度、记录与保存路径，不弹出外部窗口）：FluxDown 托盘在线时提供 64 线程实时流式直传与 Cookie/Referer 透传；未启动客户端时自动降级为纯浏览器 6 线程分片加速。"
                                            Foreground="{StaticResource TextSecondary}" FontSize="12.8" TextWrapping="Wrap" Margin="0,8,0,14"/>
 
                                 <Border Background="#0D121C" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,14">

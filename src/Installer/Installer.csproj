@@ -6,7 +6,7 @@
     <ProjectGuid>{D205A4E1-390C-4891-A71F-82B41F90C003}</ProjectGuid>
     <OutputType>WinExe</OutputType>
     <RootNamespace>FluxDownSetup</RootNamespace>
-    <AssemblyName>FluxDown_Setup_v2.0.0</AssemblyName>
+    <AssemblyName>FluxDown_Setup_v2.1.0</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FrameworkPathOverride>C:\Windows\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>
     <FileAlignment>512</FileAlignment>

@@ -1,26 +1,29 @@
-# FluxDown — 极速流下载器 v2.0.0
+# FluxDown — 极速流下载器 v2.1.0
 
-> 轻量、原生、零臃肿的 Windows 64 线程动态分片下载器 —— 内置 **Chrome/Edge 浏览器接管扩展**、**`fluxdown://` 协议唤醒** 与 **AI Agent 原生接口（MCP / REST API / CLI）**。
+> 轻量、原生、零臃肿的 Windows 64 线程动态分片下载器 —— 内置 **尾部防卡顿看门狗**、**Chrome/Edge 浏览器原生直下加速**、**`fluxdown://` 协议唤醒** 与 **AI Agent 原生接口（MCP / REST API / CLI）**。
 
-单文件主程序仅 **~172 KB**，完整图形化安装包仅 **~192 KB**，基于 Windows 原生 .NET Framework 4.8 WPF 构建，无需额外运行时，无后台垃圾驻留。
+单文件主程序仅 **~181 KB**，完整图形化安装包仅 **~200 KB**，基于 Windows 原生 .NET Framework 4.8 WPF 构建，无需额外运行时，无后台垃圾驻留。
 
 ---
 
 ## 核心特性
 
-### 1. 高速动态分片引擎（Work-Stealing Multi-Thread）
-- 支持最高 **128 线程**（默认 64 线程）动态任务窃取（Work-Stealing）：快线程完成后自动从慢线程平分剩余未下载区间，最大化榨干带宽。
-- 支持断点续传检测、不支持 `Range` 时的无感单线程降级、`Content-Disposition` 真实文件名自动识别、自定义 `Referer` / `Cookie` / `User-Agent` 透传、全局动态限速以及自动 **SHA-256** 校验。
+### 1. 高速动态分片引擎 + 尾部防卡顿看门狗（v2.1 升级）
+- 支持最高 **128 线程**（默认 64 线程）动态任务窃取（Work-Stealing），并按文件大小智能缩放并发度，避免小文件过多连接触发 CDN 限流。
+- **尾部慢流 / 假死连接看门狗（Tail-Straggler Watchdog）**：
+  - 彻底修复 .NET Framework 4.8 `ConnectStream.ReadAsync` 遇到假死 TCP 连接无法立即取消的底层问题，连接静默 3.5s 或尾部分片持续龟速（< 正常线程 20%）时毫秒级强断并保留已下字节、立刻换新连接续传；
+  - 尾部动态窃取阈值降至 **64 KB** 且恢复失败分片不再受连接数节流阻塞。
+- 支持不支持 `Range` 时的无感单线程降级、`Content-Disposition` 真实文件名识别、自定义 `Referer` / `Cookie` / `User-Agent` 透传、全局动态限速与 **SHA-256** 校验。
 
 ### 2. 全新暗色系现代桌面界面
 - 深曜石暗色 + 翡翠青渐变 UI，无边框自绘窗口与系统托盘常驻。
 - **多线程分片热力进度条**：实时可视化展示每个并发分片的下载进度与合并状态。
 - 左侧实时吞吐速率柱状图（Sparkline）与拖拽/粘贴一键新建任务。
 
-### 3. Chrome / Microsoft Edge 浏览器接管
-- 内置 **Manifest V3 扩展**（`BrowserExtension/`）：自动接管大文件与常见安装包下载、网页右键菜单「使用 FluxDown 极速下载」，并自动透传登录态 `Cookie` 与 `Referer`。
-- 本地桥接服务（`http://127.0.0.1:19820`）支持完整 CORS 与 Chrome Private Network Access（`Access-Control-Allow-Private-Network: true`）。
-- 注册系统级 **`fluxdown://`** 协议与配套油猴脚本（`fluxdown.user.js`），未启动主程序时也能直接唤醒并开始下载。
+### 3. Chrome / Microsoft Edge 浏览器原生直下加速（v2.1 默认模式）
+- **浏览器内直接下载 + 64 线程实时流式加速**：下载继续在 Chrome / Edge 原生下载栏（`Ctrl+J`）中完成，**不弹出外部窗口、保留浏览器下载历史与保存路径**；底层由 FluxDown 本地流式加速代理（`/api/v1/stream/...`）64 线程并发拉取并实时顺序直传，实测单连接限速源提速 **7x+**，点击浏览器取消即时中止所有后台线程。
+- **离线纯浏览器 6 线程加速兜底**：即使未启动 FluxDown 客户端，扩展内置 MV3 Offscreen 引擎也会自动对支持 Range 的文件（2 MB – 150 MB）进行纯浏览器 6 线程分片加速；弹窗中也可随时切换回「桌面客户端接管」模式。
+- 注册系统级 **`fluxdown://`** 协议（支持 `fluxdown://tray` 静默托盘唤醒）与配套油猴脚本（`fluxdown.user.js`）。
 
 ### 4. AI Agent 原生接口（MCP / REST / CLI）
 - **Model Context Protocol (MCP) Server**：同时支持 **Stdio**（`FluxDown.exe --mcp`）与 **Streamable HTTP**（`POST http://127.0.0.1:19820/mcp`），暴露 6 个工具：

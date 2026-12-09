@@ -4,49 +4,59 @@
   <meta charset="UTF-8">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif; }
-    body { width: 330px; background: #0D121D; color: #F1F5F9; padding: 16px; }
-    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #EF4444; display: inline-block; }
+    body { width: 344px; background: #0D121D; color: #F1F5F9; padding: 16px; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 15px; }
+    .ver { font-size: 10px; color: #34D399; background: #102624; padding: 2px 6px; border-radius: 5px; font-weight: 600; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; display: inline-block; }
     .dot.online { background: #10B981; box-shadow: 0 0 8px #10B981; }
-    .status-pill { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: #162032; color: #94A3B8; display: flex; align-items: center; gap: 5px; }
-    .card { background: #151D2C; border: 1px solid #243147; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-    .stat-row { display: flex; justify-content: space-between; font-size: 12px; color: #94A3B8; margin-top: 4px; }
+    .status-pill { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: #162032; color: #CBD5E1; display: flex; align-items: center; gap: 5px; }
+    .card { background: #151D2C; border: 1px solid #243147; border-radius: 10px; padding: 12px; margin-bottom: 11px; }
+    .stat-row { display: flex; justify-content: space-between; font-size: 11.5px; color: #94A3B8; margin-top: 4px; }
     .speed { font-size: 20px; font-weight: 700; color: #34D399; }
-    .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .mode-btn { border: 1px solid #283650; background: #0D1320; color: #94A3B8; border-radius: 7px; padding: 7px 6px; font-size: 11.5px; cursor: pointer; text-align: center; transition: all 0.15s; }
+    .mode-btn.active { border-color: #10B981; background: #102A28; color: #34D399; font-weight: 600; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; margin-bottom: 9px; }
     input[type="text"] { width: 100%; background: #0B0F17; border: 1px solid #28354D; color: #F1F5F9; border-radius: 7px; padding: 8px 10px; font-size: 12px; outline: none; margin-bottom: 8px; }
     input[type="text"]:focus { border-color: #10B981; }
     .btn { width: 100%; border: none; border-radius: 7px; padding: 8px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: linear-gradient(90deg, #10B981, #06B6D4); color: #051318; }
     .btn:hover { opacity: 0.92; }
     .btn-ghost { background: #1D283C; color: #E2E8F0; margin-top: 6px; font-weight: 500; }
-    .hint { font-size: 11px; color: #64748B; margin-top: 6px; text-align: center; }
+    .hint { font-size: 11px; color: #64748B; margin-top: 5px; text-align: center; line-height: 1.4; }
   </style>
 </head>
 <body>
   <div class="header">
-    <div class="brand">⚡ FluxDown</div>
+    <div class="brand">⚡ FluxDown <span class="ver">v2.1</span></div>
     <div class="status-pill"><span id="statusDot" class="dot"></span><span id="statusTxt">检测中...</span></div>
   </div>
 
   <div class="card">
     <div id="speedVal" class="speed">0 B/s</div>
     <div class="stat-row">
-      <span id="activeTasksTxt">正在传输: 0</span>
-      <span id="threadsTxt">线程: 0 / 64</span>
+      <span id="activeTasksTxt">正在加速: 0</span>
+      <span id="threadsTxt">64 线程引擎就绪</span>
     </div>
   </div>
 
   <div class="card">
     <div class="toggle-row">
-      <span>自动接管浏览器下载</span>
+      <span>自动加速浏览器下载</span>
       <input type="checkbox" id="chkAuto" checked>
     </div>
-    <input type="text" id="txtManualUrl" placeholder="输入或粘贴直链发送至 FluxDown...">
-    <button class="btn" id="btnSend">⚡ 投递高速下载</button>
-    <button class="btn btn-ghost" id="btnWake">🖥 唤起桌面主窗口</button>
+
+    <div class="mode-grid">
+      <button class="mode-btn active" id="btnModeBrowser">🌐 浏览器内直下加速</button>
+      <button class="mode-btn" id="btnModeDesktop">🖥 桌面客户端接管</button>
+    </div>
+
+    <input type="text" id="txtManualUrl" placeholder="粘贴直链，立即在浏览器内多线程加速下载...">
+    <button class="btn" id="btnSend">⚡ 立即加速下载</button>
+    <button class="btn btn-ghost" id="btnWake">⚡ 启动/唤起 64 线程后台引擎</button>
   </div>
 
-  <div class="hint" id="msgBox">右键点击网页任意链接也可极速下载</div>
+  <div class="hint" id="msgBox">默认直接在浏览器下载栏完成加速，不弹外部窗口</div>
   <script src="popup.js"></script>
 </body>
 </html>

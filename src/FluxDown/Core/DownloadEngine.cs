@@ -54,8 +54,9 @@ namespace FluxDown.Core
         public string UserAgent;
         public Dictionary<string, string> Headers;
         public int MaxThreadsOverride;
-        public string SourceTag = "手动新建"; // "手动新建" | "浏览器接管" | "AI Agent" | "CLI 命令"
+        public string SourceTag = "手动新建"; // "手动新建" | "浏览器直下加速" | "浏览器接管" | "AI Agent" | "CLI 命令"
         public bool OverwriteExisting = true;
+        public bool StreamMode; // True when streaming directly into browser's native download via local loopback proxy
     }
 
     internal sealed class RangeNotSupportedException : Exception
@@ -82,16 +83,77 @@ namespace FluxDown.Core
         public NetThread NextThread;
         public long DownloadStart;
         public long DownloadDone;
+        public long FlushedDone;
         public string TempPath;
         public volatile NetState State;
         public long InitTimeMs;
+        public long FirstByteTimeMs = -1;
         public long LastReceiveTimeMs = -1;
+        public long LastProgressTimeMs = -1;
+        public long CurrentSpeedBps;
+        public volatile bool IsStalledByWatchdog;
+        public int WatchdogRestartCount;
         public CancellationTokenSource ActiveCts;
+        public HttpResponseMessage ActiveResp;
+        public Stream ActiveStream;
+
+        public void AbortNetworkIo()
+        {
+            var cts = ActiveCts;
+            if (cts != null) { try { cts.Cancel(); } catch { } }
+            var st = ActiveStream;
+            if (st != null) { try { st.Dispose(); } catch { } }
+            var rp = ActiveResp;
+            if (rp != null) { try { rp.Dispose(); } catch { } }
+        }
+
+        private long _winStartMs = -1;
+        private long _winBytes;
 
         public NetThread()
         {
             InitTimeMs = DownloadEngine.GetTimeMs();
             State = NetState.WaitForDownload;
+        }
+
+        public void RecordProgress(int bytes, long nowMs)
+        {
+            if (FirstByteTimeMs < 0) FirstByteTimeMs = nowMs;
+            LastProgressTimeMs = nowMs;
+            if (_winStartMs < 0) _winStartMs = nowMs;
+            _winBytes += bytes;
+            long dt = nowMs - _winStartMs;
+            if (dt >= 500)
+            {
+                long inst = (long)Math.Round(_winBytes * 1000.0 / dt);
+                long prev = Interlocked.Read(ref CurrentSpeedBps);
+                long smoothed = prev <= 0 ? inst : (long)Math.Round(prev * 0.45 + inst * 0.55);
+                Interlocked.Exchange(ref CurrentSpeedBps, smoothed);
+                _winStartMs = nowMs;
+                _winBytes = 0;
+            }
+        }
+
+        public long GetEffectiveSpeed(long nowMs)
+        {
+            long prev = Interlocked.Read(ref CurrentSpeedBps);
+            long silentMs = LastProgressTimeMs > 0 ? Math.Max(0L, nowMs - LastProgressTimeMs) : (nowMs - InitTimeMs);
+            if (_winStartMs > 0 && nowMs > _winStartMs)
+            {
+                long dt = nowMs - _winStartMs;
+                if (dt >= 600)
+                {
+                    long winRate = (long)Math.Round(_winBytes * 1000.0 / dt);
+                    if (prev <= 0) return winRate;
+                    return Math.Min(prev, (long)Math.Round(prev * 0.4 + winRate * 0.6));
+                }
+            }
+            if (silentMs >= 1500 && prev > 0)
+            {
+                // Decay reported speed when socket stops producing bytes
+                return (long)Math.Round(prev * (1000.0 / silentMs));
+            }
+            return prev;
         }
 
         public bool IsFirstThread
@@ -150,6 +212,8 @@ namespace FluxDown.Core
         public readonly string UserAgent;
         public readonly Dictionary<string, string> ExtraHeaders;
         public readonly int MaxThreadsOverride;
+        public readonly bool StreamMode;
+        public readonly ManualResetEventSlim DataAvailableEvent = new ManualResetEventSlim(false);
 
         public readonly object LockState = new object();
         public readonly object LockChain = new object();
@@ -168,6 +232,10 @@ namespace FluxDown.Core
         public int ConnectCount;
         public long ConnectTimeMs;
         public int ActiveWorkers;
+        public volatile int FrontlineThreadUuid;
+        public long PeakSpeedBps;
+        public long PeakThreadSpeedBps;
+        private int _consecutiveWatchdogKills;
         private int _firstThreadSourceIdx;
 
         private long _speedLastTimeMs;
@@ -197,6 +265,7 @@ namespace FluxDown.Core
                 ? new Dictionary<string, string>(opts.Headers, StringComparer.OrdinalIgnoreCase)
                 : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             MaxThreadsOverride = opts.MaxThreadsOverride;
+            StreamMode = opts.StreamMode;
             _speedLastTimeMs = DownloadEngine.GetTimeMs();
 
             Sources.Add(new NetSource
@@ -208,12 +277,22 @@ namespace FluxDown.Core
 
         public int EffectiveMaxThreads
         {
-            get { return MaxThreadsOverride > 0 ? Math.Min(128, MaxThreadsOverride) : FluxConfig.MaxThreads; }
+            get
+            {
+                int baseCap = MaxThreadsOverride > 0 ? Math.Min(128, MaxThreadsOverride) : FluxConfig.MaxThreads;
+                if (FileSize > 0 && !IsUnknownSize)
+                {
+                    // Smart thread scaling: avoid flooding tiny files with 64 competing sockets (causes proxy/CDN throttling)
+                    int sizeCap = Math.Max(2, (int)Math.Min(128L, (FileSize + 524287L) / 524288L));
+                    return Math.Min(baseCap, sizeCap);
+                }
+                return baseCap;
+            }
         }
 
         public bool IsNoSplit
         {
-            get { return IsUnknownSize || ForceSingleThread || (FileSize >= 0 && FileSize < 1048576L); }
+            get { return IsUnknownSize || ForceSingleThread || (FileSize >= 0 && FileSize < 524288L); }
         }
 
         public int ActiveThreadCount
@@ -338,6 +417,208 @@ namespace FluxDown.Core
             }
         }
 
+        public bool HasErroredUndoneChunk()
+        {
+            lock (LockChain)
+            {
+                if (Threads == null) return false;
+                foreach (NetThread th in Threads.EnumerateChain())
+                {
+                    if (th.State == NetState.Error && th.DownloadUndone > 0)
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Tail-Straggler & Dead-Socket Watchdog:
+        /// Detects stuck connections, silent sockets, and slow trickle tail chunks ("只剩最后一点要下半天"),
+        /// cancels only the straggler while preserving its already-downloaded bytes, and lets ThreadStarterLoop
+        /// immediately spawn a fresh fast TCP connection from DownloadStart + DownloadDone.
+        /// </summary>
+        public void RunWatchdog(long now)
+        {
+            if (State != NetState.Download || IsNoSplit || FileSize <= 0 || IsUnknownSize)
+                return;
+
+            long curSpeed = Speed;
+            if (curSpeed > Interlocked.Read(ref PeakSpeedBps))
+                Interlocked.Exchange(ref PeakSpeedBps, curSpeed);
+
+            var toKill = new List<NetThread>();
+            long totalDone = Interlocked.Read(ref DownloadDone);
+            long totalRemaining = Math.Max(0L, FileSize - totalDone);
+            int frontUuid = FrontlineThreadUuid;
+            int connAvg = ConnectAverageMs;
+
+            lock (LockChain)
+            {
+                if (Threads == null) return;
+
+                int activeDownloading = 0;
+                long maxThreadSpeed = 0;
+                foreach (NetThread th in Threads.EnumerateChain())
+                {
+                    if (th.State == NetState.Download)
+                    {
+                        activeDownloading++;
+                        long sp = th.GetEffectiveSpeed(now);
+                        if (sp > maxThreadSpeed) maxThreadSpeed = sp;
+                    }
+                }
+                if (maxThreadSpeed > Interlocked.Read(ref PeakThreadSpeedBps))
+                    Interlocked.Exchange(ref PeakThreadSpeedBps, maxThreadSpeed);
+
+                long refThreadSpeed = Math.Max(
+                    Interlocked.Read(ref PeakThreadSpeedBps),
+                    activeDownloading > 0 ? (curSpeed / activeDownloading) : 0L);
+
+                bool isTailPhase = (totalRemaining <= Math.Max(4 * 1024 * 1024L, FileSize / 10)) || (activeDownloading <= 3);
+
+                foreach (NetThread th in Threads.EnumerateChain())
+                {
+                    if (th.State >= NetState.Merge || th.IsStalledByWatchdog) continue;
+                    if (th.WatchdogRestartCount >= 4) continue;
+                    long undone = th.DownloadUndone;
+                    if (undone <= 0) continue;
+
+                    bool isFront = (frontUuid > 0 && th.Uuid == frontUuid);
+
+                    // 1. Stuck waiting for HTTP headers/TLS handshake after other threads already connected fast
+                    if (th.State < NetState.Download && connAvg > 0)
+                    {
+                        long connectAge = now - th.InitTimeMs;
+                        long connectLimit = isFront
+                            ? Math.Max(3000L, Math.Min(7000L, connAvg * 3L))
+                            : Math.Max(4500L, Math.Min(10000L, connAvg * 4L));
+                        if (connectAge > connectLimit)
+                        {
+                            toKill.Add(th);
+                            continue;
+                        }
+                    }
+
+                    // 2. Dead / silent TCP stream (0 bytes received for 3.5s at tail / 5.5s normally)
+                    if (th.State == NetState.Download)
+                    {
+                        long lastAct = th.LastProgressTimeMs > 0 ? th.LastProgressTimeMs : th.InitTimeMs;
+                        long silentMs = now - lastAct;
+                        long silentLimit = (isTailPhase || isFront) ? 3500L : 5500L;
+                        if (silentMs > silentLimit)
+                        {
+                            toKill.Add(th);
+                            continue;
+                        }
+
+                        // 3. Slow trickle straggler (e.g. throttled CDN flow dripping 5 KB/s on the last chunk)
+                        if (th.FirstByteTimeMs > 0 && (now - th.FirstByteTimeMs) >= 2200L && refThreadSpeed >= 204800L)
+                        {
+                            long effSpeed = th.GetEffectiveSpeed(now);
+                            long slowThreshold = Math.Max(49152L, Math.Min(262144L, refThreadSpeed / 5L));
+                            if (effSpeed < slowThreshold)
+                            {
+                                double etaSec = undone / (double)Math.Max(1L, effSpeed);
+                                if (isTailPhase || isFront || etaSec >= 5.0)
+                                {
+                                    toKill.Add(th);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            foreach (NetThread th in toKill)
+            {
+                th.IsStalledByWatchdog = true;
+                th.AbortNetworkIo();
+            }
+        }
+
+        /// <summary>
+        /// Locates the chunk containing `offset` for real-time sequential streaming into browser downloads.
+        /// Returns available flushed bytes ready to read from `tempPath` at `relOffset`.
+        /// </summary>
+        public bool TryGetStreamReadable(long offset, out string tempPath, out long relOffset, out long availBytes, out bool streamDone, out bool streamFailed)
+        {
+            tempPath = null;
+            relOffset = 0;
+            availBytes = 0;
+            streamDone = false;
+            streamFailed = false;
+
+            if (State == NetState.Error)
+            {
+                streamFailed = true;
+                return false;
+            }
+
+            if (!IsUnknownSize && FileSize >= 0 && offset >= FileSize)
+            {
+                streamDone = true;
+                return false;
+            }
+
+            lock (LockChain)
+            {
+                if (Threads == null)
+                {
+                    if (State == NetState.Finish) streamDone = true;
+                    return false;
+                }
+
+                NetThread target = null;
+                foreach (NetThread th in Threads.EnumerateChain())
+                {
+                    long end = th.NextThread == null
+                        ? (IsUnknownSize ? long.MaxValue - 1 : FileSize - 1)
+                        : (th.NextThread.DownloadStart - 1);
+                    if (end < th.DownloadStart) continue; // Skip empty placeholder
+                    if (offset >= th.DownloadStart && offset <= end)
+                    {
+                        target = th;
+                        break;
+                    }
+                }
+
+                if (target == null)
+                {
+                    if (State >= NetState.Merge) streamDone = true;
+                    return false;
+                }
+
+                FrontlineThreadUuid = target.Uuid;
+                long flushed = Interlocked.Read(ref target.FlushedDone);
+                long chunkFlushedEnd = target.DownloadStart + flushed;
+                availBytes = Math.Max(0L, chunkFlushedEnd - offset);
+                tempPath = target.TempPath;
+                relOffset = offset - target.DownloadStart;
+
+                if (availBytes <= 0 && IsUnknownSize && State >= NetState.Merge)
+                {
+                    streamDone = true;
+                    return false;
+                }
+                return availBytes > 0 && !string.IsNullOrEmpty(tempPath);
+            }
+        }
+
+        public void CompleteStream(bool success)
+        {
+            if (success)
+            {
+                CancelActiveWorkerStreams();
+                CleanupTempFiles();
+                Finish();
+            }
+            else
+            {
+                Cancel();
+            }
+            try { DataAvailableEvent.Set(); } catch { }
+        }
+
         public NetThread TryBeginThread()
         {
             try
@@ -372,6 +653,9 @@ namespace FluxDown.Core
                 long startPos = 0;
                 NetSource selectedSource = null;
                 NetThread newThread = null;
+                NetThread replaceInPlaceNode = null;
+                NetThread replaceInPlacePrev = null;
+                int inheritedRestarts = 0;
                 Thread sysThread = null;
 
                 lock (LockChain)
@@ -387,15 +671,30 @@ namespace FluxDown.Core
                         if (IsNoSplit) return null;
 
                         bool resumedErrored = false;
+                        NetThread prevIter = null;
                         foreach (NetThread th in Threads.EnumerateChain())
                         {
                             if (th.State == NetState.Error && th.DownloadUndone > 0)
                             {
-                                startPos = th.DownloadStart + Interlocked.Read(ref th.DownloadDone);
+                                long done = Interlocked.Read(ref th.DownloadDone);
+                                startPos = th.DownloadStart + done;
                                 selectedSource = GetSource(th.Source != null ? th.Source.Id + 1 : 0);
+                                if (done == 0)
+                                {
+                                    // Replace zero-byte failed node in-place to keep the chain spotless
+                                    replaceInPlaceNode = th;
+                                    replaceInPlacePrev = prevIter;
+                                    inheritedRestarts = th.IsStalledByWatchdog ? (th.WatchdogRestartCount + 1) : th.WatchdogRestartCount;
+                                }
+                                else
+                                {
+                                    // Progress was made before watchdog/error, reset restart counter for the remaining tail
+                                    inheritedRestarts = th.IsStalledByWatchdog ? 1 : 0;
+                                }
                                 resumedErrored = true;
                                 break;
                             }
+                            prevIter = th;
                         }
 
                         if (!resumedErrored)
@@ -404,24 +703,55 @@ namespace FluxDown.Core
                             NetSource checkSrc = GetSource(0);
                             if (checkSrc == null) return null;
 
-                            NetThread largest = Threads;
-                            long maxUndone = largest.DownloadUndone;
+                            long totalRemaining = Math.Max(0L, FileSize - Interlocked.Read(ref DownloadDone));
+                            bool isTailPhase = (totalRemaining <= 4 * 1024 * 1024L) || (ActiveThreadCount <= 4) || StreamMode;
+                            long stealThreshold = isTailPhase ? 65536L : 262144L; // 64 KB at tail/stream, 256 KB normally
+
+                            int frontUuid = FrontlineThreadUuid;
+                            long frontStart = 0;
+                            if (StreamMode && frontUuid > 0)
+                            {
+                                foreach (NetThread t in Threads.EnumerateChain())
+                                    if (t.Uuid == frontUuid) { frontStart = t.DownloadStart; break; }
+                            }
+
+                            NetThread bestTarget = null;
+                            double bestScore = 0;
+                            long bestUndone = 0;
                             foreach (NetThread th in Threads.EnumerateChain())
                             {
+                                if (th.State == NetState.Finish || th.State == NetState.Error) continue;
                                 long undone = th.DownloadUndone;
-                                if (undone > maxUndone)
+                                if (undone < stealThreshold) continue;
+
+                                double weight = 1.0;
+                                if (StreamMode)
                                 {
-                                    largest = th;
-                                    maxUndone = undone;
+                                    if (th.Uuid == frontUuid) weight = 2.5;
+                                    else if (th.DownloadStart <= frontStart + 4 * 1024 * 1024L) weight = 1.5;
+                                }
+                                double score = undone * weight;
+                                if (score > bestScore)
+                                {
+                                    bestScore = score;
+                                    bestTarget = th;
+                                    bestUndone = undone;
                                 }
                             }
 
-                            if (largest == null || maxUndone < 262144L) // 256 KB threshold
+                            if (bestTarget == null || bestUndone < stealThreshold)
                                 return null;
 
-                            long end = largest.DownloadEnd;
-                            startPos = (long)Math.Round(end - maxUndone * 0.4);
-                            if (startPos <= largest.DownloadStart + Interlocked.Read(ref largest.DownloadDone))
+                            long end = bestTarget.DownloadEnd;
+                            // Symmetric 50% halving converges faster than 40%
+                            long stealBytes = bestUndone / 2;
+                            startPos = end - stealBytes + 1;
+                            // Align to 4 KB boundary when safe
+                            long aligned = (startPos / 4096L) * 4096L;
+                            if (aligned > bestTarget.DownloadStart + Interlocked.Read(ref bestTarget.DownloadDone) && aligned <= end)
+                                startPos = aligned;
+
+                            if (startPos <= bestTarget.DownloadStart + Interlocked.Read(ref bestTarget.DownloadDone))
                                 return null;
                             selectedSource = checkSrc;
                         }
@@ -445,10 +775,20 @@ namespace FluxDown.Core
                         WorkerThread = sysThread,
                         Source = selectedSource,
                         Task = this,
-                        State = NetState.WaitForDownload
+                        State = NetState.WaitForDownload,
+                        WatchdogRestartCount = inheritedRestarts
                     };
 
-                    if (newThread.IsFirstThread || Threads == null)
+                    if (replaceInPlaceNode != null)
+                    {
+                        newThread.NextThread = replaceInPlaceNode.NextThread;
+                        if (replaceInPlacePrev == null)
+                            Threads = newThread;
+                        else
+                            replaceInPlacePrev.NextThread = newThread;
+                        replaceInPlaceNode.NextThread = null;
+                    }
+                    else if (newThread.IsFirstThread || Threads == null)
                     {
                         Threads = newThread;
                     }
@@ -519,6 +859,7 @@ namespace FluxDown.Core
                     resp = DownloadEngine.HttpClient
                         .SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token)
                         .GetAwaiter().GetResult();
+                    th.ActiveResp = resp;
                 }
                 catch (OperationCanceledException oce)
                 {
@@ -587,8 +928,9 @@ namespace FluxDown.Core
                 {
                     if (State < NetState.Get) State = NetState.Get;
                 }
+                if (StreamMode) DataAvailableEvent.Set();
 
-                bool noSplitMode = IsUnknownSize || (FileSize >= 0 && FileSize < 1048576L);
+                bool noSplitMode = !StreamMode && (IsUnknownSize || (FileSize >= 0 && FileSize < 524288L));
                 if (noSplitMode && th.DownloadStart == 0)
                 {
                     th.TempPath = null;
@@ -601,7 +943,8 @@ namespace FluxDown.Core
                     th.TempPath = Path.Combine(
                         DownloadEngine.TempDownloadDir,
                         string.Format("{0}_{1}_{2}.tmp", Uuid, th.Uuid, DownloadEngine.NextRandom(100000, 999999)));
-                    fileStream = new FileStream(th.TempPath, FileMode.Create, FileAccess.Write, FileShare.Read, 65536);
+                    int fsBuf = StreamMode ? 8192 : 65536;
+                    fileStream = new FileStream(th.TempPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite, fsBuf);
                     openedTempFile = true;
                 }
 
@@ -610,16 +953,18 @@ namespace FluxDown.Core
                 th.ActiveCts = cts;
 
                 httpStream = resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult();
+                th.ActiveStream = httpStream;
                 byte[] buffer = new byte[32768];
+                int readTimeoutMs = Math.Min(timeoutMs, 12000);
 
-                while (State < NetState.Merge && !DownloadEngine.IsShuttingDown)
+                while (State < NetState.Merge && !DownloadEngine.IsShuttingDown && !th.IsStalledByWatchdog)
                 {
                     if (!IsUnknownSize && th.DownloadUndone <= 0)
                         break;
                     if (th.Source.IsFailed && th.Source.SingleThread != th)
                         break;
 
-                    int bytesRead = ReadWithTimeout(httpStream, buffer, 0, buffer.Length, timeoutMs, cts);
+                    int bytesRead = ReadWithTimeout(httpStream, resp, buffer, 0, buffer.Length, readTimeoutMs, cts);
                     if (bytesRead <= 0)
                         break;
 
@@ -664,9 +1009,17 @@ namespace FluxDown.Core
                         }
 
                         th.Source.FailCount = 0;
+                        Interlocked.Exchange(ref _consecutiveWatchdogKills, 0);
+                        th.RecordProgress(toWrite, now);
                         Interlocked.Add(ref DownloadEngine.GlobalDownloadDone, toWrite);
                         Interlocked.Add(ref DownloadDone, toWrite);
                         fileStream.Write(buffer, 0, toWrite);
+                        if (StreamMode)
+                        {
+                            fileStream.Flush();
+                            Interlocked.Add(ref th.FlushedDone, toWrite);
+                            DataAvailableEvent.Set();
+                        }
 
                         if (!IsUnknownSize && th.DownloadUndone <= 0)
                         {
@@ -674,19 +1027,19 @@ namespace FluxDown.Core
                             break;
                         }
 
-                        if (th.LastReceiveTimeMs > 0 && elapsed > 5000 && elapsed > toWrite &&
-                            th.Source.SingleThread == null && !ForceSingleThread)
-                        {
-                            throw new TimeoutException("分片速度过慢，主动重连新链路");
-                        }
                         th.LastReceiveTimeMs = now;
                     }
                     else
                     {
                         if (!IsUnknownSize && th.DownloadUndone <= 0) break;
-                        if (th.LastReceiveTimeMs > 0 && elapsed > timeoutMs)
+                        if (th.LastReceiveTimeMs > 0 && elapsed > readTimeoutMs)
                             throw new TimeoutException("数据流读取停滞超时");
                     }
+                }
+
+                if (th.IsStalledByWatchdog)
+                {
+                    throw new TimeoutException("尾部慢速/卡顿分片已被看门狗主动切换新连接");
                 }
 
                 if (State == NetState.Error ||
@@ -712,14 +1065,24 @@ namespace FluxDown.Core
             finally
             {
                 th.ActiveCts = null;
+                th.ActiveStream = null;
+                th.ActiveResp = null;
                 if (req != null) try { req.Dispose(); } catch { }
                 if (resp != null) try { resp.Dispose(); } catch { }
                 if (httpStream != null) try { httpStream.Dispose(); } catch { }
                 if (cts != null) try { cts.Dispose(); } catch { }
                 if (openedTempFile && fileStream != null)
                 {
-                    try { fileStream.Flush(); fileStream.Dispose(); } catch { }
+                    try
+                    {
+                        fileStream.Flush();
+                        if (StreamMode)
+                            Interlocked.Exchange(ref th.FlushedDone, Interlocked.Read(ref th.DownloadDone));
+                        fileStream.Dispose();
+                    }
+                    catch { }
                 }
+                if (StreamMode) DataAvailableEvent.Set();
 
                 Interlocked.Decrement(ref DownloadEngine.NetTaskThreadCount);
                 int remainingWorkers = Interlocked.Decrement(ref ActiveWorkers);
@@ -729,13 +1092,26 @@ namespace FluxDown.Core
 
                 if (allBytesDone && State < NetState.Merge && th.State != NetState.Error)
                 {
-                    int spin = 0;
-                    while (Volatile.Read(ref ActiveWorkers) > 0 && spin < 50)
+                    // Immediately cancel any surplus/connecting threads so merge starts without delay
+                    CancelActiveWorkerStreams();
+                    if (StreamMode)
                     {
-                        Thread.Sleep(20);
-                        spin++;
+                        lock (LockState)
+                        {
+                            if (State < NetState.Merge) State = NetState.Merge;
+                        }
+                        DataAvailableEvent.Set();
                     }
-                    Merge(th);
+                    else
+                    {
+                        int spin = 0;
+                        while (Volatile.Read(ref ActiveWorkers) > 0 && spin < 50)
+                        {
+                            Thread.Sleep(20);
+                            spin++;
+                        }
+                        Merge(th);
+                    }
                 }
                 else if (remainingWorkers == 0 && State < NetState.Merge && !HasAvailableSource(true))
                 {
@@ -798,19 +1174,46 @@ namespace FluxDown.Core
             }
         }
 
-        private static int ReadWithTimeout(Stream stream, byte[] buffer, int offset, int count, int timeoutMs, CancellationTokenSource parentCts)
+        private static int ReadWithTimeout(Stream stream, HttpResponseMessage resp, byte[] buffer, int offset, int count, int timeoutMs, CancellationTokenSource parentCts)
         {
+            // NOTE: On .NET Framework 4.8, ConnectStream.ReadAsync ignores CancellationToken once blocked!
+            // Disposing the stream/response on timeout or cancellation aborts the underlying socket immediately.
             using (var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(parentCts.Token))
+            using (timeoutCts.Token.Register(() =>
+            {
+                try { stream.Dispose(); } catch { }
+                try { if (resp != null) resp.Dispose(); } catch { }
+            }))
             {
                 timeoutCts.CancelAfter(timeoutMs);
                 try
                 {
-                    return stream.ReadAsync(buffer, offset, count, timeoutCts.Token).GetAwaiter().GetResult();
+                    Task<int> readTask = stream.ReadAsync(buffer, offset, count, timeoutCts.Token);
+                    Task completed = Task.WhenAny(readTask, Task.Delay(timeoutMs + 250, timeoutCts.Token)).GetAwaiter().GetResult();
+                    if (completed == readTask)
+                        return readTask.GetAwaiter().GetResult();
+                    try { stream.Dispose(); } catch { }
+                    try { if (resp != null) resp.Dispose(); } catch { }
+                    throw new TimeoutException("读取网络数据流超时（" + timeoutMs + "ms）");
                 }
                 catch (OperationCanceledException oce)
                 {
                     if (parentCts.IsCancellationRequested) throw;
                     throw new TimeoutException("读取网络数据流超时（" + timeoutMs + "ms）", oce);
+                }
+                catch (ObjectDisposedException ode)
+                {
+                    if (parentCts.IsCancellationRequested) throw new OperationCanceledException("网络流已主动中止", ode);
+                    throw new TimeoutException("读取网络数据流超时（" + timeoutMs + "ms）", ode);
+                }
+                catch (IOException ioe)
+                {
+                    if (timeoutCts.IsCancellationRequested)
+                    {
+                        if (parentCts.IsCancellationRequested) throw new OperationCanceledException("网络流已主动中止", ioe);
+                        throw new TimeoutException("读取网络数据流超时（" + timeoutMs + "ms）", ioe);
+                    }
+                    throw;
                 }
             }
         }
@@ -846,8 +1249,17 @@ namespace FluxDown.Core
 
         private void SourceFail(NetThread th, Exception ex, bool forceDisable = false)
         {
-            int fails = Interlocked.Increment(ref th.Source.FailCount);
             th.State = NetState.Error;
+
+            // Watchdog-triggered slow/stalled straggler kill: do NOT penalize the healthy NetSource!
+            if (th.IsStalledByWatchdog && !forceDisable)
+            {
+                int wKills = Interlocked.Increment(ref _consecutiveWatchdogKills);
+                if (wKills <= 24)
+                    return;
+            }
+
+            int fails = Interlocked.Increment(ref th.Source.FailCount);
             th.Source.Ex = ex;
 
             string msg = ex.Message ?? "";
@@ -1063,6 +1475,7 @@ namespace FluxDown.Core
         private void CancelInternal()
         {
             CancelActiveWorkerStreams();
+            try { DataAvailableEvent.Set(); } catch { }
             CleanupTempFiles();
             ResetInternal();
             Interlocked.Decrement(ref DownloadEngine.FileRemain);
@@ -1075,8 +1488,7 @@ namespace FluxDown.Core
                 if (Threads == null) return;
                 foreach (NetThread th in Threads.EnumerateChain())
                 {
-                    var cts = th.ActiveCts;
-                    if (cts != null) { try { cts.Cancel(); } catch { } }
+                    th.AbortNetworkIo();
                 }
             }
         }
@@ -1496,9 +1908,15 @@ namespace FluxDown.Core
                         foreach (NetFile f in active)
                         {
                             if (ActiveThreadCount >= FluxConfig.MaxThreads) break;
+                            // Always prioritize recovering errored/watchdog-replaced chunks immediately
+                            if (f.HasErroredUndoneChunk())
+                            {
+                                f.TryBeginThread();
+                                continue;
+                            }
                             int conn, dl;
                             f.GetThreadCounts(out conn, out dl);
-                            if (conn <= Math.Max(1, dl))
+                            if (conn <= Math.Max(2, dl))
                                 f.TryBeginThread();
                         }
                     }
@@ -1564,6 +1982,16 @@ namespace FluxDown.Core
                         {
                             SpeedSparkline.Add(currentSpeed);
                             if (SpeedSparkline.Count > 60) SpeedSparkline.RemoveAt(0);
+                        }
+                    }
+
+                    // Every 400ms run Tail-Straggler & Dead-Socket Watchdog on active files
+                    if (sparkCounter % 4 == 0)
+                    {
+                        foreach (NetFile f in AllFiles.Values)
+                        {
+                            if (f.State == NetState.Download)
+                                f.RunWatchdog(now);
                         }
                     }
 

@@ -731,8 +731,11 @@ namespace FluxDown
                 long len = nf != null && nf.FileSize >= 0
                     ? nf.FileSize
                     : (File.Exists(item.LocalPath) ? new FileInfo(item.LocalPath).Length : 0L);
+                string where = (nf != null && nf.StreamMode)
+                    ? "已实时流式直传至浏览器下载栏"
+                    : item.FolderPath;
                 v.StatsTxt.Text = string.Format("已完成  ·  {0}  ·  耗时 {1:0.0}s  ·  {2}",
-                    ValidatorsAndUtils.FormatBytes(len), item.ElapsedMs / 1000.0, item.FolderPath);
+                    ValidatorsAndUtils.FormatBytes(len), item.ElapsedMs / 1000.0, where);
             }
             else if (item.State == TaskLoadState.Failed)
             {
@@ -805,43 +808,65 @@ namespace FluxDown
             {
                 v.ProgFill.Background = (Brush)FindResource("AccentEmerald");
 
-                Button btnOpen = MakeSmallBtn("打开");
-                btnOpen.Click += (s, e) =>
+                bool isStreamTask = item.NetFile != null && item.NetFile.StreamMode;
+                if (isStreamTask)
                 {
-                    try { if (File.Exists(item.LocalPath)) Process.Start(new ProcessStartInfo { FileName = item.LocalPath, UseShellExecute = true }); }
-                    catch (Exception ex) { ShowToast("打开失败：" + ex.Message, true); }
-                };
-
-                Button btnFolder = MakeSmallBtn("定位");
-                btnFolder.Click += (s, e) =>
-                {
-                    try
+                    Button btnDownloads = MakeSmallBtn("下载目录");
+                    btnDownloads.ToolTip = "打开系统默认下载文件夹";
+                    btnDownloads.Click += (s, e) =>
                     {
-                        if (File.Exists(item.LocalPath)) Process.Start("explorer.exe", "/select,\"" + item.LocalPath + "\"");
-                        else Process.Start("explorer.exe", "\"" + item.FolderPath + "\"");
-                    }
-                    catch { }
-                };
-
-                Button btnHash = MakeSmallBtn("SHA256");
-                btnHash.ToolTip = "计算并复制文件 SHA-256 校验值";
-                btnHash.Click += async (s, e) =>
+                        try
+                        {
+                            string dl = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+                            Process.Start("explorer.exe", "\"" + dl + "\"");
+                        }
+                        catch { }
+                    };
+                    Button btnDelStream = MakeSmallBtn("✕");
+                    btnDelStream.Click += (s, e) => { DownloadEngine.RemoveTask(item.Id); RefreshLiveUi(); };
+                    v.ActionsPanel.Children.Add(btnDownloads);
+                    v.ActionsPanel.Children.Add(btnDelStream);
+                }
+                else
                 {
-                    string sha = await Task.Run(() => item.EnsureSha256());
-                    if (!string.IsNullOrEmpty(sha))
+                    Button btnOpen = MakeSmallBtn("打开");
+                    btnOpen.Click += (s, e) =>
                     {
-                        Clipboard.SetText(sha);
-                        ShowToast("已复制 SHA-256: " + sha.Substring(0, 16) + "...", false);
-                    }
-                };
+                        try { if (File.Exists(item.LocalPath)) Process.Start(new ProcessStartInfo { FileName = item.LocalPath, UseShellExecute = true }); }
+                        catch (Exception ex) { ShowToast("打开失败：" + ex.Message, true); }
+                    };
 
-                Button btnDel = MakeSmallBtn("✕");
-                btnDel.Click += (s, e) => { DownloadEngine.RemoveTask(item.Id); RefreshLiveUi(); };
+                    Button btnFolder = MakeSmallBtn("定位");
+                    btnFolder.Click += (s, e) =>
+                    {
+                        try
+                        {
+                            if (File.Exists(item.LocalPath)) Process.Start("explorer.exe", "/select,\"" + item.LocalPath + "\"");
+                            else Process.Start("explorer.exe", "\"" + item.FolderPath + "\"");
+                        }
+                        catch { }
+                    };
 
-                v.ActionsPanel.Children.Add(btnOpen);
-                v.ActionsPanel.Children.Add(btnFolder);
-                v.ActionsPanel.Children.Add(btnHash);
-                v.ActionsPanel.Children.Add(btnDel);
+                    Button btnHash = MakeSmallBtn("SHA256");
+                    btnHash.ToolTip = "计算并复制文件 SHA-256 校验值";
+                    btnHash.Click += async (s, e) =>
+                    {
+                        string sha = await Task.Run(() => item.EnsureSha256());
+                        if (!string.IsNullOrEmpty(sha))
+                        {
+                            Clipboard.SetText(sha);
+                            ShowToast("已复制 SHA-256: " + sha.Substring(0, 16) + "...", false);
+                        }
+                    };
+
+                    Button btnDel = MakeSmallBtn("✕");
+                    btnDel.Click += (s, e) => { DownloadEngine.RemoveTask(item.Id); RefreshLiveUi(); };
+
+                    v.ActionsPanel.Children.Add(btnOpen);
+                    v.ActionsPanel.Children.Add(btnFolder);
+                    v.ActionsPanel.Children.Add(btnHash);
+                    v.ActionsPanel.Children.Add(btnDel);
+                }
             }
             else
             {

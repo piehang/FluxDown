@@ -4,7 +4,7 @@ src/*/obj/
 src/Installer/Payload.zip
 FluxDown.exe
 flux.exe
-FluxDown_Setup_v2.0.0.exe
+FluxDown_Setup_v*.exe
 *.exe
 *.zip
 *.pdb
